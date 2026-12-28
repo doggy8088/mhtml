@@ -91,8 +91,22 @@ Settings can live in a config file **and** be passed as flags. Precedence:
 
 Override with `--config <FILE>` or `$MHTML_CONFIG`. `mhtml --init-config` creates a commented template (it never overwrites an existing file).
 
+### Set the default theme
+
+1. Run `mhtml --init-config` to create the config file; it prints where the file is. If you already have one, `mhtml --print-config-path` shows its location.
+2. In that file, change `# theme = "auto"` to the theme you want, without the leading `#`:
+
+   ```toml
+   theme = "night-market"
+   ```
+
+From then on `mhtml a.md` uses that theme. Add `--theme light` for a different one just once, or `--no-config` to skip the config file.
+
+### All settings
+
 ```toml
-theme = "dark"                 # "auto" | "light" | "dark" | name or path of a custom theme
+# "auto" | "light" | "dark" | "airmail" | "majolica" | "night-market" | name or path of a custom theme
+theme = "dark"
 lang = "en"
 accent = "#e11d48"
 width = "900px"
@@ -147,6 +161,8 @@ Available: `--mhtml-bg`, `-fg`, `-muted`, `-border`, `-accent`, `-code-bg`, `-co
 ```sh
 mhtml a.md a.html --theme night-market
 ```
+
+To use the same one every time, [set it as the default](#set-the-default-theme).
 
 The pictures are SVG inside the CSS (`data:` URLs), so the output is still one file and nothing goes missing offline. These themes do not follow the system setting; `--accent`, `--css` and the other options work as usual.
 

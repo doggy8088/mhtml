@@ -120,8 +120,22 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 
 也可以用 `--config <FILE>` 或環境變數 `MHTML_CONFIG` 指定其他位置。執行 `mhtml --init-config` 會在預設位置建立一份附說明、全部註解掉的範本（不會覆寫既有檔案）。
 
+### 設定預設主題
+
+1. 執行 `mhtml --init-config` 建立設定檔，指令會印出它的位置。已經有設定檔時，用 `mhtml --print-config-path` 查位置。
+2. 在設定檔裡把 `# theme = "auto"` 改成想要的主題，記得拿掉開頭的 `#`：
+
+   ```toml
+   theme = "night-market"
+   ```
+
+之後執行 `mhtml a.md` 就會套用這款主題。單次想換別款時加上 `--theme light`，想完全略過設定檔則用 `--no-config`。
+
+### 所有設定
+
 ```toml
-theme = "dark"                 # "auto" | "light" | "dark" | 自訂主題的名稱或路徑
+# "auto" | "light" | "dark" | "airmail" | "majolica" | "night-market" | 自訂主題的名稱或路徑
+theme = "dark"
 lang = "zh-TW"
 accent = "#e11d48"
 width = "900px"
@@ -132,8 +146,8 @@ toc = true
 toc_title = "目錄"
 
 highlight = true               # 程式碼語法上色
-math = true
-mermaid = true                    # 數學公式
+math = true                    # 數學公式
+mermaid = true                 # Mermaid 圖表
 enhance = true                 # 自適應呈現
 smart_punctuation = false
 unsafe_html = false
@@ -196,6 +210,8 @@ h1 { letter-spacing: .02em; }
 ```sh
 mhtml a.md a.html --theme night-market
 ```
+
+想每次都用同一款，可以[設成預設主題](#設定預設主題)。
 
 插圖都是寫在 CSS 裡的 SVG（`data:` 網址），輸出仍是單一檔案，離線開啟也不會破圖。這三款不隨系統切換深淺色；`--accent`、`--css` 等選項照常可用。
 
