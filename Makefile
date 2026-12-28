@@ -9,7 +9,7 @@ BUILTIN_THEMES := auto $(filter-out default,$(sort $(patsubst assets/themes/%/st
 # Themes `make screenshots` takes a picture of
 SHOTS ?= $(filter-out auto,$(BUILTIN_THEMES))
 
-.PHONY: help build release run preview example themes themes-builtin themes-custom screenshots test test-rust test-npm fmt fmt-check lint check \
+.PHONY: help build release run preview example themes themes-builtin themes-custom screenshots site site-wasm site-serve site-test site-images test test-rust test-npm fmt fmt-check lint check \
         install uninstall npm-pack bump version version-check tag clean
 
 CARGO ?= cargo
@@ -72,6 +72,23 @@ screenshots: release ## Regenerate docs/screenshot-*.png (needs Chrome; set CHRO
 		"$(CHROME)" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
 			--window-size=860,665 --screenshot=docs/screenshot-$$t.png "file://$(CURDIR)/target/shots/$$t.html"; \
 	done
+
+# WebAssembly needs the rustup toolchain; a cargo from Homebrew has no wasm target
+site-wasm: ## Build the library for the browser (rustup target add wasm32-unknown-unknown)
+	cd site/wasm && RUSTC="$$(rustup which rustc)" "$$(rustup which cargo)" build --release --locked --target wasm32-unknown-unknown
+
+site: build site-wasm ## Build the website into site/dist
+	node site/build.mjs
+
+site-serve: site ## Build the website and serve it at http://localhost:4173
+	python3 -m http.server 4173 --bind 127.0.0.1 --directory site/dist
+
+site-test: site ## Build the website and run its tests
+	cd site/wasm && $(CARGO) test --locked
+	node --test site/test/*.test.mjs
+
+site-images: ## Regenerate the website's icons and social cards (needs Chrome and ImageMagick)
+	CHROME="$(CHROME)" node site/images.mjs
 
 test: test-rust test-npm test-scripts ## Run all tests
 
