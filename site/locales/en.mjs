@@ -18,7 +18,7 @@ export default {
   toDark: 'Switch to dark',
   toLight: 'Switch to light',
 
-  headline: 'Turn Markdown into<br>one HTML file',
+  headline: 'Turn Markdown into <br>one HTML file',
   lead: 'Styles, diagrams, math and highlighted code all go into the same file. Send it to someone or open it offline, and the whole page is there.',
   heroTry: 'Paste some Markdown',
   heroInstall: 'Install',
@@ -103,6 +103,7 @@ export default {
     blocked: 'Your browser blocked the new tab. Allow pop-ups for this site, or use the full-size preview.',
     downloaded: 'Downloaded {name}.',
     fileFailed: 'Could not read {name}: {reason}.',
+    page: 'The page mhtml made',
     untitled: 'Untitled',
     contents: 'Contents',
   },

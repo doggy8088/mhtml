@@ -19,7 +19,7 @@ export default {
   toLight: '切換成淺色',
 
   headline: '把 Markdown 變成<br>一個 HTML 檔',
-  lead: '樣式、圖表、公式和程式碼上色都放進同一個檔案。寄出去，或離線打開，都看得到完整的頁面。',
+  lead: '<span>樣式、圖表、公式和程式碼上色都放進同一個檔案。</span><span>寄出去，或離線打開，都看得到完整的頁面。</span>',
   heroTry: '貼上 Markdown 試試看',
   heroInstall: '安裝',
   copy: '複製',
@@ -104,6 +104,7 @@ export default {
     blocked: '瀏覽器擋下了新分頁。請允許這個網站開啟彈出式視窗，或改用全版面預覽。',
     downloaded: '已下載 {name}。',
     fileFailed: '讀不到 {name}：{reason}。',
+    page: 'mhtml 產生的頁面',
     untitled: '未命名',
     contents: '目錄',
   },

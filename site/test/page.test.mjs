@@ -64,6 +64,15 @@ test('there is a demo page for every theme and language', () => {
   for (const theme of THEMES) for (const code of ['zh-TW', 'en']) assert.match(read(`demo/${code}-${theme}.html`), new RegExp(`data-theme="${theme}"`));
 });
 
+test('scripts, styles and the converter share one address key, so versions never mix', () => {
+  const files = ['index.html', 'en/index.html', ...readdirSync(`${DIST}/assets/js`).map((name) => `assets/js/${name}`)];
+  const all = files.map(read).join('\n');
+  const keys = [...all.matchAll(/(?:\.js|\.css|\.wasm)\?v=(\w*)/g)].map((match) => match[1]);
+  assert.match(keys[0], /^[0-9a-f]{10}$/);
+  assert.equal(new Set(keys).size, 1);
+  assert.doesNotMatch(all, /(?:from |URL\()'[^']+\.(?:js|wasm)'/);
+});
+
 test('download names are safe', () => {
   assert.equal(fileName('a/b: 報告 "x"'), 'a-b-報告-x.html');
   assert.equal(fileName('...'), 'mhtml.html');
