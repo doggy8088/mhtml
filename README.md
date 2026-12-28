@@ -350,7 +350,7 @@ make site-images   # 重新產生圖示與社群分享圖（需要 Chrome 與 Im
 
 推送到 `main` 後，`.github/workflows/website.yml` 會測試並發佈到 GitHub Pages。自訂網域設定在 repo 的 Pages 設定裡，用 workflow 發佈時 `CNAME` 檔不會生效。
 
-已知限制：瀏覽器版用另一套正規表示式引擎，JavaScript 的上色略有不同，JSX 與 PowerShell 不會上色。
+已知限制：瀏覽器版用另一套正規表示式引擎，少了 7 種語法定義：JavaScript (Babel)、PowerShell、ARM Assembly、Hosts File、Regular Expressions (Elixir)、Salt State 與 VimHelp。JSX 屬於第一種，因此不會上色；`js` 改用另一份 JavaScript 定義，顏色略有不同，QML 也是。
 
 ### 發佈新版本
 

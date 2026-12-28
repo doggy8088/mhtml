@@ -19,7 +19,7 @@ Green means all of:
 - working tree is clean: `git status --porcelain` prints nothing
 - local equals origin: `git fetch origin && git rev-list --left-right --count origin/main...HEAD` prints `0	0`
 - Cargo.toml and npm/package.json agree: `make version-check`
-- CI is green on this exact commit: `gh run list --branch main --limit 1 --json status,conclusion,headSha` shows `completed`/`success` and `headSha` equals `git rev-parse HEAD`
+- CI is green on this exact commit: `gh run list --workflow ci.yml --branch main --limit 1 --json status,conclusion,headSha` shows `completed`/`success` and `headSha` equals `git rev-parse HEAD`
 - `gh auth status` is logged in
 - trusted publishing still works: the previous release run succeeded — `gh run list --workflow release.yml --limit 1 --json conclusion -q '.[0].conclusion'` prints `success` (`npm trust list` asks for 2FA, so it cannot serve as a check; the crates.io trusted publisher lives under `https://crates.io/crates/mhtml/settings`)
 

@@ -40,7 +40,7 @@ export default {
   newTab: '在新分頁開啟',
   download: '下載 HTML',
   shortcut: '按 <kbd>Ctrl</kbd> 或 <kbd>⌘</kbd> 加 <kbd>Enter</kbd> 也能開啟全版面預覽。',
-  tryNote: '這裡用的是同一套轉換程式，頁面和 <code>mhtml</code> 指令產生的相同，只有程式碼上色例外：JavaScript 的顏色略有不同，JSX 和 PowerShell 不會上色。內文若引用網路上的圖片，瀏覽器會照網址去下載。',
+  tryNote: '這裡用的是同一套轉換程式，頁面和 <code>mhtml</code> 指令產生的相同，只有程式碼上色例外：JavaScript 等語言的顏色可能略有不同，JSX、PowerShell 和幾種少見的語言不會上色。內文若引用網路上的圖片，瀏覽器會照網址去下載。',
   noscript: '試用需要 JavaScript。你也可以<a href="#install">安裝 mhtml</a>，在自己的電腦上轉換。',
   close: '關閉',
   escHint: '按 <kbd>Esc</kbd> 關閉',

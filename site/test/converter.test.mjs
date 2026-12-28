@@ -11,13 +11,17 @@ const convert = createConverter(module);
 const documents = ['examples', 'site/content'].flatMap((dir) =>
   readdirSync(`${ROOT}/${dir}`).filter((name) => name.endsWith('.md')).map((name) => `${dir}/${name}`));
 
+// These are colored differently in the browser (see "Website" in the README), so
+// the comparison treats them as plain text.
+const sameColors = (markdown) => markdown.replace(/^(\s*`{3,}) ?(js|mjs|cjs|jsx|javascript|powershell|ps1|qml)\b.*$/gm, '$1text');
+
 function cli(markdown, ...args) {
   return execFileSync(MHTML, ['-', '-', '--no-config', ...args], { input: markdown, encoding: 'utf8', maxBuffer: 1 << 26 });
 }
 
 for (const path of [...documents, 'README.md', 'README.en.md', 'CHANGELOG.md']) {
   test(`${path} matches the command line in every theme`, () => {
-    const markdown = readFileSync(`${ROOT}/${path}`, 'utf8');
+    const markdown = sameColors(readFileSync(`${ROOT}/${path}`, 'utf8'));
     for (const theme of THEMES) {
       const { html } = convert({ markdown, theme, fallbackTitle: 'Markdown' });
       assert.ok(html === cli(markdown, '--theme', theme), `${path} differs in ${theme}`);

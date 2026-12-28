@@ -40,7 +40,7 @@ export default {
   newTab: 'Open in a new tab',
   download: 'Download HTML',
   shortcut: '<kbd>Ctrl</kbd> or <kbd>⌘</kbd> with <kbd>Enter</kbd> opens the full-size preview too.',
-  tryNote: 'This runs the same converter as the <code>mhtml</code> command and makes the same page, except for code colors: JavaScript looks slightly different, and JSX and PowerShell stay uncolored. If your text links to images on the web, your browser downloads them from there.',
+  tryNote: 'This runs the same converter as the <code>mhtml</code> command and makes the same page, except for code colors: JavaScript and a few others may look slightly different, and JSX, PowerShell and some rarer languages stay uncolored. If your text links to images on the web, your browser downloads them from there.',
   noscript: 'Trying it here needs JavaScript. You can also <a href="#install">install mhtml</a> and convert on your own computer.',
   close: 'Close',
   escHint: 'Press <kbd>Esc</kbd> to close',
