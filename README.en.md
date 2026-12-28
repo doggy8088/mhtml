@@ -230,6 +230,7 @@ Lower-level stages are public as well: `render::render` turns Markdown into a sa
 make help      # list all common tasks
 make check     # fmt + clippy + all tests (same as CI)
 make preview   # preview examples/example.md in the browser
+make themes    # list built-in and custom themes (themes-builtin, themes-custom: just one kind)
 make release   # optimized build at target/release/mhtml
 make tag       # verify versions, then create the local vX.Y.Z tag
 ```

@@ -322,6 +322,7 @@ let options = mhtml::Options { unsafe_html: true, ..Default::default() };
 make help      # 列出所有常用任務
 make check     # fmt + clippy + 全部測試（等同 CI）
 make preview   # 在瀏覽器預覽 examples/example.md
+make themes    # 列出內建與自訂主題（themes-builtin、themes-custom 只列其中一種）
 make release   # 最佳化建置 target/release/mhtml
 make tag       # 檢查版本一致後建立本機 vX.Y.Z tag
 ```

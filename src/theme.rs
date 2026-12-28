@@ -522,6 +522,24 @@ mod tests {
         assert!(Theme::by_name("corp").is_none());
     }
 
+    /// `make themes` lists the folders, so each one has to be in `BUILT_IN`.
+    #[test]
+    fn theme_folders_and_built_in_themes_are_the_same() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/themes");
+        let mut folders: Vec<String> = fs::read_dir(folder)
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.path().is_dir())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name != "default")
+            .collect();
+        folders.push("auto".to_string());
+        folders.sort();
+        let mut names: Vec<_> = Theme::built_in_names().collect();
+        names.sort();
+        assert_eq!(folders, names);
+    }
+
     #[test]
     fn built_in_themes_need_nothing_outside_their_files() {
         for theme in BUILT_IN {
