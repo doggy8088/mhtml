@@ -250,7 +250,7 @@ make site-images   # regenerate the icons and social cards (needs Chrome and Ima
 
 A push to `main` tests the site and publishes it to GitHub Pages (`.github/workflows/website.yml`). The custom domain is set in the repository's Pages settings; a `CNAME` file has no effect when a workflow does the publishing.
 
-Known limitation: the browser build uses a different regex engine, so JavaScript is colored slightly differently, and JSX and PowerShell are not colored.
+Known limitation: the browser build uses a different regex engine and lacks 7 syntax definitions: JavaScript (Babel), PowerShell, ARM Assembly, Hosts File, Regular Expressions (Elixir), Salt State and VimHelp. JSX belongs to the first, so it is not colored; `js` falls back to another JavaScript definition and looks slightly different, as does QML.
 
 ### Releasing
 
