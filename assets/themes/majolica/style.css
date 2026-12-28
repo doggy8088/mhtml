@@ -1,0 +1,189 @@
+/* majolica: the glazed relief tiles on the walls of old Taiwanese houses. A frieze
+ * of two alternating tiles runs along the top and the foot of the page; the title
+ * hangs centered below it with one tile as its ornament.
+ *
+ * Pictures are SVG in data: URLs, so the page needs no other file. In them "#" is
+ * written %23, and a backslash at the end of a line continues the string.
+ */
+:root {
+  color-scheme: light;
+  --mhtml-bg: #fafcf9;
+  --mhtml-fg: #1d312d;
+  --mhtml-muted: #4f655f;
+  --mhtml-border: #bfd3cb;
+  --mhtml-accent: #0b6b5d;
+  --mhtml-code-bg: #f1f7f3;
+  --mhtml-code-fg: #1d312d;
+  --mhtml-inline-code-bg: #e3efe9;
+  --mhtml-quote-border: #a3264b;
+  --mhtml-table-stripe: #f1f7f3;
+  --mhtml-mark: #fde8a3;
+  --mhtml-note: #23589c;
+  --mhtml-tip: #0b6b5d;
+  --mhtml-important: #a3264b;
+  --mhtml-warning: #855700;
+  --mhtml-caution: #b3261e;
+  --mhtml-radius: 2px;
+
+  --tile-serif: "Hoefler Text", Baskerville, "Palatino Linotype", "Noto Serif TC",
+    "Source Han Serif TC", "Songti TC", PMingLiU, serif;
+  --tile-rose: #a3264b;
+  --tile-gold: #e9b23c;
+  /* Two tiles side by side: ivory ground, then peacock green ground. A box that is
+     one tile wide shows the ivory one alone. */
+  --tiles: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120'>\
+<defs>\
+<radialGradient id='rose' cx='.5' cy='1' r='1'><stop stop-color='%23f6c1c6'/><stop offset='.45' stop-color='%23d4576f'/><stop offset='1' stop-color='%23a3264b'/></radialGradient>\
+<linearGradient id='leaf' x2='1' y2='1'><stop stop-color='%232fa58d'/><stop offset='1' stop-color='%230b6b5d'/></linearGradient>\
+<radialGradient id='gold'><stop stop-color='%23ffe79a'/><stop offset='1' stop-color='%23e9a92c'/></radialGradient>\
+<radialGradient id='green' r='.75'><stop stop-color='%2325a08a'/><stop offset='1' stop-color='%23095a4e'/></radialGradient>\
+<radialGradient id='cream' cx='.5' cy='1' r='1'><stop stop-color='%23f7d27a'/><stop offset='.5' stop-color='%23fdf3d3'/><stop offset='1' stop-color='%23fffdf4'/></radialGradient>\
+<g id='a'>\
+<path d='M0 0H37A37 37 0 0 1 0 37Z' fill='url(%23leaf)'/>\
+<path d='M0 0H25A25 25 0 0 1 0 25Z' fill='%23fdf8e6'/>\
+<path d='M0 0H21A21 21 0 0 1 0 21Z' fill='url(%23gold)'/>\
+<path d='M0 0H10A10 10 0 0 1 0 10Z' fill='%23a3264b'/>\
+<path d='M28 28C45 26 55 38 59 59 38 55 26 45 28 28Z' fill='url(%23leaf)' stroke='%23fff' stroke-width='1.6'/>\
+<path d='M32 32 53 53' stroke='%23c9efe2' stroke-width='1.6' stroke-linecap='round'/>\
+<path d='M60 60C41 47 43 27 53 20 57 17 59 20 60 23 61 20 63 17 67 20 77 27 79 47 60 60Z' fill='url(%23rose)' stroke='%23fff' stroke-width='1.8'/>\
+<path d='M60 51V33' stroke='%23fde3e4' stroke-width='1.8' stroke-linecap='round'/>\
+<path d='M46 0H74C72 8 66 13 60 14 54 13 48 8 46 0Z' fill='%232f6fb5'/>\
+</g>\
+<g id='b'>\
+<path d='M0 0H37A37 37 0 0 1 0 37Z' fill='%23a3264b'/>\
+<path d='M0 0H29A29 29 0 0 1 0 29Z' fill='%23fdf8e6'/>\
+<path d='M0 0H25A25 25 0 0 1 0 25Z' fill='%232f6fb5'/>\
+<path d='M0 0H11A11 11 0 0 1 0 11Z' fill='url(%23gold)'/>\
+<path d='M60 60C50 50 50 36 60 26 70 36 70 50 60 60Z' fill='url(%23cream)' stroke='%23095a4e' stroke-width='1.4'/>\
+<path d='M60 60C50 50 50 36 60 26 70 36 70 50 60 60Z' fill='url(%23gold)' stroke='%23095a4e' stroke-width='1.4' transform='rotate(45 60 60)'/>\
+<path d='M42 0C44 14 54 14 60 22 66 14 76 14 78 0' fill='none' stroke='%23f3c24f' stroke-width='3' stroke-linecap='round'/>\
+<circle cx='60' cy='8' r='4' fill='%23f6b9c0'/>\
+</g>\
+<g id='edge' fill='none'>\
+<path d='M4 116V4H116' stroke='%23fff' stroke-width='3' opacity='.45'/>\
+<path d='M116 4V116H4' stroke='%2306352e' stroke-width='3' opacity='.22'/>\
+<rect x='.75' y='.75' width='118.5' height='118.5' stroke='%23d9dfd3' stroke-width='1.5'/>\
+</g>\
+</defs>\
+<rect width='120' height='120' fill='%23fdf8e6'/>\
+<use href='%23a'/><use href='%23a' transform='rotate(90 60 60)'/><use href='%23a' transform='rotate(180 60 60)'/><use href='%23a' transform='rotate(270 60 60)'/>\
+<circle cx='60' cy='60' r='11' fill='url(%23gold)' stroke='%23fff' stroke-width='1.8'/>\
+<circle cx='60' cy='60' r='4.4' fill='%23a3264b'/>\
+<use href='%23edge'/>\
+<g transform='translate(120)'>\
+<rect width='120' height='120' fill='url(%23green)'/>\
+<use href='%23b'/><use href='%23b' transform='rotate(90 60 60)'/><use href='%23b' transform='rotate(180 60 60)'/><use href='%23b' transform='rotate(270 60 60)'/>\
+<circle cx='60' cy='60' r='10' fill='%23a3264b' stroke='%23fdf8e6' stroke-width='2'/>\
+<circle cx='60' cy='60' r='3.6' fill='%23ffe79a'/>\
+<use href='%23edge'/>\
+</g></svg>");
+}
+
+/* ---- Tiles ------------------------------------------------------------- */
+
+body::before,
+body::after {
+  --size: 96px;
+  content: "";
+  display: block;
+  height: calc(var(--size) + 16px);
+  border-block: 8px solid var(--mhtml-accent);
+  background: var(--tiles) 50% 0 / auto 100% repeat-x;
+  box-shadow: 0 2px 0 var(--tile-gold), inset 0 2px 0 var(--tile-gold), inset 0 -2px 0 var(--tile-gold);
+}
+body::after { --size: 56px; }
+@media screen {
+  /* The foot stays at the bottom of the window below a short document. */
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  body > * { width: 100%; }
+  body::before, body::after { flex: none; }
+  body::after { margin-top: auto; }
+}
+
+/* ---- Text -------------------------------------------------------------- */
+
+.markdown-body :is(h1, h2, h3, h4) { font-family: var(--tile-serif); }
+
+.markdown-body > h1:first-child,
+.markdown-body > h1.doc-title {
+  margin-bottom: 0.7em;
+  padding-bottom: 0;
+  color: var(--mhtml-accent);
+  font-size: clamp(1.9em, 1.4em + 1.9vw, 2.7em);
+  font-weight: 700;
+  text-align: center;
+  background: none;
+  border-bottom: 0;
+}
+/* A single tile as the ornament of the title and of a rule. */
+.markdown-body > h1:first-child::after,
+.markdown-body > h1.doc-title::after,
+hr::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 0.45em auto 0;
+  background: var(--tiles) 0 0 / auto 100%;
+}
+.markdown-body > .doc-meta { justify-content: center; }
+
+.markdown-body h2 { border-bottom: 2px solid var(--tile-gold); }
+.markdown-body h2:not([class*="icon-"])::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.45em;
+  background: var(--tiles) 0 0 / auto 100%;
+  vertical-align: -0.1em;
+}
+h2[class*="icon-"]::before { border-radius: 2px; }
+.markdown-body h3 { border-left-color: var(--tile-rose); }
+
+.markdown-body blockquote:not([class]) {
+  border: 3px double var(--mhtml-border);
+  border-radius: 0;
+}
+
+/* Header cells are glazed too; what sits on them has to change color as well. */
+.table-wrap thead th,
+table:not(.table-wrap *) th {
+  background: var(--mhtml-accent);
+  color: var(--mhtml-bg);
+}
+.table-wrap thead th { border-bottom: 2px solid var(--tile-gold); }
+.table-wrap thead th .th-sort::after { color: inherit; }
+.table-wrap thead th .th-sort:focus-visible { outline-color: var(--tile-gold); }
+.table-wrap thead .col-resize::after { background: var(--tile-gold); }
+.table-wrap thead th.is-drop-before { box-shadow: inset 3px 0 0 var(--tile-gold); }
+
+/* Code in the inks of the theme; the built-in light palette is too pale on this ground. */
+.hl-comment { color: #5a706a; }
+.hl-keyword, .hl-storage, .hl-storage.hl-type, .hl-keyword.hl-operator, .hl-support.hl-constant { color: #a3264b; }
+.hl-constant, .hl-constant.hl-language, .hl-constant.hl-numeric, .hl-variable, .hl-support.hl-type,
+.hl-support.hl-class, .hl-support.hl-function, .hl-support.hl-type.hl-property-name,
+.hl-support.hl-constant.hl-property-value, .hl-keyword.hl-other.hl-special-method.hl-ruby.hl-gem { color: #0b6b5d; }
+.hl-entity.hl-name.hl-tag, .hl-meta.hl-selector, .hl-meta.hl-selector .hl-entity,
+.hl-meta.hl-selector .hl-entity .hl-punctuation, .hl-entity.hl-name.hl-tag.hl-css,
+.hl-keyword.hl-control.hl-html.hl-sass, .hl-string.hl-regexp, .hl-string.hl-regexp .hl-constant.hl-character,
+.hl-string.hl-regexp .hl-punctuation { color: #3f6a1c; }
+.hl-variable.hl-language, .hl-entity.hl-name.hl-exception, .hl-markup.hl-changed { color: #94500a; }
+
+hr {
+  height: 24px;
+  background: linear-gradient(var(--mhtml-border), var(--mhtml-border)) 50% 50% / 100% 1px no-repeat;
+}
+hr::before { width: 24px; height: 24px; margin: 0 auto; outline: 10px solid var(--mhtml-bg); }
+
+@media (max-width: 600px) {
+  body::before { --size: 64px; }
+  body::after { --size: 44px; }
+}
+
+@media print {
+  body::before, body::after { --size: 56px; print-color-adjust: exact; }
+  .markdown-body { padding-block: 1.5rem; }
+  .table-wrap thead th { print-color-adjust: exact; }
+}

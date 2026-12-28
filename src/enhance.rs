@@ -1,12 +1,13 @@
 //! Adaptive presentation: reads the structure of the document and tags it with
 //! classes the built-in "enhance" stylesheet and script understand.
 //!
-//! Everything here only adds classes and wrapper elements; the text, heading ids
-//! and document order stay exactly as written. The pass runs on the event
-//! stream after heading ids are assigned, so slugs, the page title and the TOC
-//! never see the decorations. Classes survive sanitizing; anything that needs an
-//! attribute the sanitizer drops (`role`, `tabindex`, `data-*`) is added by the
-//! page script instead.
+//! Everything here only picks classes and adds small cues; the text, heading ids
+//! and document order stay exactly as written, and the HTML around lists, tables
+//! and other blocks comes from the theme's templates (`elements.rs`). The pass
+//! runs on the event stream after heading ids are assigned, so slugs, the page
+//! title and the TOC never see the decorations. Classes survive sanitizing;
+//! anything that needs an attribute the sanitizer drops (`role`, `tabindex`,
+//! `data-*`) is added by the page script instead.
 
 use std::collections::HashMap;
 
@@ -23,6 +24,10 @@ pub struct Profile {
     pub outline: bool,
     /// At least one table, list or code block that the page script enhances.
     pub interactive: bool,
+    /// Class for each list, in document order (`None`: a plain list).
+    pub lists: Vec<Option<&'static str>>,
+    /// Classes for the wrapper of each table, in document order.
+    pub tables: Vec<String>,
 }
 
 #[derive(Debug, Default)]
@@ -45,8 +50,8 @@ pub fn enhance<'a>(events: Vec<Event<'a>>) -> (Vec<Event<'a>>, Profile) {
 
     let cjk = is_cjk_text(stats.cjk_chars, stats.latin_chars);
     let events = decorate_headings(events);
-    let events = classify_lists(events);
-    let events = wrap_tables(events, &mut stats);
+    let (events, lists) = classify_lists(events);
+    let (events, tables) = classify_tables(events, &mut stats);
     let events = mark_dividers(events);
     let events = add_reading_time(events, &stats, cjk);
 
@@ -70,6 +75,8 @@ pub fn enhance<'a>(events: Vec<Event<'a>>) -> (Vec<Event<'a>>, Profile) {
         classes,
         outline: stats.h2 >= 3 && headings >= 8,
         interactive: stats.tables > 0 || stats.code_blocks > 0,
+        lists,
+        tables,
     };
     (events, profile)
 }
@@ -84,6 +91,7 @@ fn count(events: &[Event<'_>], stats: &mut Stats) {
             },
             Event::Start(Tag::Paragraph) => stats.paragraphs += 1,
             Event::Start(Tag::CodeBlock(_)) => stats.code_blocks += 1,
+            // Raw HTML in the Markdown.
             Event::Html(html) if html.starts_with("<pre") => stats.code_blocks += 1,
             Event::Text(t) | Event::Code(t) => {
                 for c in t.chars() {
@@ -527,26 +535,21 @@ enum KeySplit {
 /// Replacement events per input index (the index's own event included).
 type Plan<'a> = HashMap<usize, Vec<Event<'a>>>;
 
-fn classify_lists(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
+fn classify_lists(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<Option<&'static str>>) {
     let mut plan: Plan = HashMap::new();
+    let mut classes = Vec::new();
     let mut list_depth = 0usize;
     for i in 0..events.len() {
         match &events[i] {
-            Event::Start(Tag::List(first)) => {
-                if let Some(kind) = classify_list(&events, i, list_depth, &mut plan) {
-                    let open = match first {
-                        None => format!("<ul class=\"{kind}\">\n"),
-                        Some(_) => format!("<ol class=\"{kind}\">\n"),
-                    };
-                    plan.insert(i, vec![Event::Html(CowStr::from(open))]);
-                }
+            Event::Start(Tag::List(_)) => {
+                classes.push(classify_list(&events, i, list_depth, &mut plan));
                 list_depth += 1;
             }
             Event::End(TagEnd::List(_)) => list_depth -= 1,
             _ => {}
         }
     }
-    apply(events, plan)
+    (apply(events, plan), classes)
 }
 
 fn classify_list<'a>(
@@ -828,8 +831,9 @@ const STATUS: &[(&str, &str)] = &[
     ("※", "info"),
 ];
 
-fn wrap_tables<'a>(events: Vec<Event<'a>>, stats: &mut Stats) -> Vec<Event<'a>> {
+fn classify_tables<'a>(events: Vec<Event<'a>>, stats: &mut Stats) -> (Vec<Event<'a>>, Vec<String>) {
     let mut plan: Plan = HashMap::new();
+    let mut tables = Vec::new();
     let mut i = 0;
     while i < events.len() {
         if let Event::Start(Tag::Table(aligns)) = &events[i] {
@@ -842,25 +846,12 @@ fn wrap_tables<'a>(events: Vec<Event<'a>>, stats: &mut Stats) -> Vec<Event<'a>> 
             if classes.contains(&"wide") {
                 stats.wide_tables = true;
             }
-            plan.insert(
-                i,
-                vec![
-                    Event::Html(CowStr::from(format!(
-                        "<div class=\"table-wrap {}\">\n",
-                        classes.join(" ")
-                    ))),
-                    events[i].clone(),
-                ],
-            );
-            plan.insert(
-                end,
-                vec![events[end].clone(), Event::Html(CowStr::from("</div>\n"))],
-            );
+            tables.push(classes.join(" "));
             i = end;
         }
         i += 1;
     }
-    apply(events, plan)
+    (apply(events, plan), tables)
 }
 
 fn table_classes<'a>(

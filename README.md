@@ -19,7 +19,9 @@ mhtml README.md out.html --theme dark --css my.css
 
 - **預覽模式**：只給輸入檔，就會產生暫存 HTML 並用預設瀏覽器開啟（相對路徑的圖片仍可正常顯示）。暫存檔名為 `<名稱>-<mhtml 版本>-<內容雜湊>.html`（stdin 的名稱為 `Markdown`）：同樣的頁面得到同一個路徑，內容、選項或版本不同則是另一個檔案，不會覆蓋瀏覽器正開著的頁面。
 - **深色／淺色主題**：`--theme auto|light|dark`，`auto` 會跟隨系統設定，不需要 JavaScript。
+- **裝飾主題**：航空信 `airmail`、花磚 `majolica`、夜市 `night-market`，插圖都內嵌在頁面裡。詳見下方〈裝飾主題〉。
 - **容易客製化樣式**：用 CSS 變數、快捷旗標、自訂 `.css` 檔或設定檔調整外觀。
+- **自訂主題**：一個資料夾放一份 `style.css` 就是一個主題，想改 HTML 時再放同名範本覆寫。詳見下方〈自訂主題〉。
 - **設定檔**：把常用偏好寫在 OS 標準設定資料夾，命令列旗標可隨時覆寫。
 - **常見語法幾乎都支援**：CommonMark、GFM（表格、任務清單、刪除線、腳註、Alerts）、定義清單、front matter、程式碼語法上色、LaTeX 數學公式（MathML，離線，容許 `$ L $` 這種寬鬆寫法）、Mermaid 流程圖／時序圖等（內嵌 Ondine 渲染器，離線可用）、目錄。
 - **CJK 友好強調與檢查**：`**標籤：**內容`、`這是**「引號」**文字` 這類寫法會正確變成粗體（嚴格 CommonMark／GitHub 會把 `**` 原樣顯示）；未配對的強調記號一律會在 stderr 印出含行號的警告，加上 `--check` 可回傳非 0 結束碼，方便在 CI 把關。
@@ -70,7 +72,8 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 
 | 旗標 | 說明 |
 | --- | --- |
-| `-t, --theme <auto\|light\|dark>` | 色彩主題（預設 `auto`） |
+| `-t, --theme <NAME\|PATH>` | 主題：`auto`（預設）、`light`、`dark`、`airmail`、`majolica`、`night-market`，或自訂主題的名稱／資料夾路徑 |
+| `--init-theme <NAME\|PATH>` / `--full` | 建立自訂主題；加上 `--full` 會一併複製內建的 HTML 範本 |
 | `-c, --css <FILE\|URL>` | 加入自訂樣式，可重複；本機檔案內嵌，URL 以 `<link>` 引用 |
 | `--no-default-style` | 不使用內建樣式，完全自己來 |
 | `--accent <COLOR>` | 連結／強調色，例如 `"#e11d48"` |
@@ -116,7 +119,7 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 也可以用 `--config <FILE>` 或環境變數 `MHTML_CONFIG` 指定其他位置。執行 `mhtml --init-config` 會在預設位置建立一份附說明、全部註解掉的範本（不會覆寫既有檔案）。
 
 ```toml
-theme = "dark"                 # "auto" | "light" | "dark"
+theme = "dark"                 # "auto" | "light" | "dark" | 自訂主題的名稱或路徑
 lang = "zh-TW"
 accent = "#e11d48"
 width = "900px"
@@ -142,7 +145,7 @@ h1 { letter-spacing: .02em; }
 """
 ```
 
-鍵名打錯時會直接報錯並列出所有合法鍵，不會被默默忽略。樣式的套用順序為：設定檔 `css` → `custom_css` → 命令列 `--css`，越後面越優先。
+鍵名打錯時會直接報錯並列出所有合法鍵，不會被默默忽略。樣式的套用順序為：內建樣式 → 自訂主題 → `accent` 等捷徑 → 設定檔 `css` → `custom_css` → 命令列 `--css`，越後面越優先。
 
 ## 自訂樣式
 
@@ -172,7 +175,83 @@ h1 { letter-spacing: .02em; }
 | `--mhtml-font` / `--mhtml-mono` / `--mhtml-font-size` / `--mhtml-line-height` | 字型與字級 |
 | `--mhtml-max-width` / `--mhtml-radius` | 內容欄寬與圓角 |
 
-`<html>` 帶有 `data-theme="auto|light|dark"` 屬性，可用 `html[data-theme="dark"]` 撰寫僅在特定主題生效的規則。程式碼上色的 token 使用 `.hl-*` class，同樣可以覆寫。
+`<html>` 帶有 `data-theme` 屬性，內容是主題名稱（例如 `auto`、`dark`、`airmail`），可用 `html[data-theme="dark"]` 撰寫僅在特定主題生效的規則。程式碼上色的 token 使用 `.hl-*` class，同樣可以覆寫。
+
+## 裝飾主題
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/doggy8088/mhtml/main/docs/screenshot-airmail.png" alt="mhtml airmail theme" width="32%">
+  <img src="https://raw.githubusercontent.com/doggy8088/mhtml/main/docs/screenshot-majolica.png" alt="mhtml majolica theme" width="32%">
+  <img src="https://raw.githubusercontent.com/doggy8088/mhtml/main/docs/screenshot-night-market.png" alt="mhtml night-market theme" width="32%">
+</p>
+
+| 名稱 | 風格 | 底色 |
+| --- | --- | --- |
+| `airmail` | 航空信：紅藍斜紋信封邊、台灣藍鵲郵票與郵戳；front matter 有 `author`、`date` 時顯示在寄件人位置 | 淺色 |
+| `majolica` | 台灣老屋花磚：頁首與頁尾各一排花磚，標題置中 | 淺色 |
+| `night-market` | 台灣夜市：成串燈籠、霓虹招牌標題、燈泡分隔線與攤販街景 | 深色 |
+
+```sh
+mhtml a.md a.html --theme night-market
+```
+
+插圖都是寫在 CSS 裡的 SVG（`data:` 網址），輸出仍是單一檔案，離線開啟也不會破圖。這三款不隨系統切換深淺色；`--accent`、`--css` 等選項照常可用。
+
+想以它們為底改出自己的主題，可以從 [`assets/themes/`](https://github.com/doggy8088/mhtml/tree/main/assets/themes) 複製資料夾，再改成別的資料夾名稱（內建名稱不能重複使用）。`night-market` 內建時用深色的程式碼上色，複製後會改用淺色那組，要自行補上 `.hl-*` 的顏色。
+
+## 自訂主題
+
+一個主題就是一個資料夾，最少只要一份 `style.css`：
+
+```sh
+mhtml --init-theme corp            # 建立主題，印出 style.css 的位置
+mhtml a.md a.html --theme corp     # 用名稱套用
+mhtml a.md a.html --theme ./corp   # 或直接指定資料夾路徑
+```
+
+用名稱指定的主題放在預設設定檔旁的 `themes/<名稱>/`。設定檔也能寫 `theme = "corp"` 或路徑（相對路徑以設定檔所在資料夾為基準）。
+
+內建的 `light` 與 `dark` 共用同一套 HTML 範本，只差在 CSS。自訂主題的 `style.css` 疊加在內建樣式之後，只要寫想改的部分；它與 light／dark 無關，不會自動跟隨系統切換。沒寫到的顏色（含程式碼上色）沿用淺色的值，所以深色底的主題要自行覆寫這些變數與 `.hl-*`。想跟隨系統時，在 CSS 內寫 `@media (prefers-color-scheme: dark)` 即可。
+
+### 覆寫 HTML 範本
+
+在主題資料夾放一個與內建範本同名的檔案，就會取代那一份，其餘沿用內建版本：
+
+```text
+corp/
+├── style.css
+├── header.html
+└── elements/
+    └── code.html
+```
+
+例如 `header.html`：
+
+```html
+<header class="site-header">{{title}} · {{author}}</header>
+```
+
+| 檔案 | 用途與專屬變數 |
+| --- | --- |
+| `page.html` | 整頁骨架：`{{head}}`、`{{header}}`、`{{content}}`、`{{footer}}`、`{{scripts}}` |
+| `header.html`、`footer.html` | 內容上方與下方，內建版本是空的 |
+| `elements/heading.html` | 標題：`{{level}}`（1–6） |
+| `elements/list.html` | 清單：`{{kind}}`（`ul` 或 `ol`） |
+| `elements/table.html` | 表格外框，`{{content}}` 是整個 `<table>` |
+| `elements/code.html` | 程式碼區塊：`{{language}}` |
+| `elements/quote.html` | 引用 |
+| `elements/alert.html` | GFM Alerts：`{{kind}}`（`note`、`tip`、`important`、`warning`、`caution`） |
+| `elements/mermaid.html` | Mermaid 圖表，`{{content}}` 是圖表原始碼 |
+| `elements/toc.html` | `--toc` 目錄與側欄目錄：`{{title}}` |
+
+- **文字變數**：`page.html`、`header.html`、`footer.html` 可用 `{{title}}`、`{{lang}}`、`{{theme}}`、`{{version}}`，以及取自 front matter 的 `{{author}}`、`{{date}}`（沒有就留空）。內容都已跳脫。
+- **元素變數**：`elements/` 的範本都有 `{{content}}` 與 `{{attrs}}`（組好的 id 與 class）。請保留兩者，錨點、表格控制項、圖表和側欄目錄都靠它們運作。
+- **檢查**：範本只有變數替換，沒有條件與迴圈。變數拼錯、漏掉必要變數，或資料夾內有不認得的 `.css`／`.html` 檔，都會報錯並指出檔名。
+- **從內建範本改起**：`mhtml --init-theme corp --full` 會複製全部範本。只留下要改的檔案，其餘刪掉，日後才會跟著 mhtml 更新。
+- **資源**：輸出是單一檔案，主題內的相對路徑（例如 `url(logo.png)`）不會內嵌，請改用 `data:` 或 http(s) 網址。
+- **信任**：`style.css`、`page.html`、`header.html`、`footer.html` 會原樣放進頁面（含 script），使用別人的主題前請先看過內容。元素範本會與 Markdown 一起淨化，用到會被移除的標籤或屬性時會報錯。
+
+`--content-only` 不套用主題；`--no-default-style` 只移除內建 CSS，主題仍然有效。
 
 ## 自適應呈現
 
@@ -218,7 +297,7 @@ use mhtml::{Options, Theme};
 
 let options = Options::default()
     .with_title("Release notes")
-    .with_theme(Theme::Dark);
+    .with_theme(Theme::dark());
 
 let doc = mhtml::to_html("# v1.2.0\n\n- 更快\n- 更小", &options)
     .expect("樣式選項合法");
@@ -232,6 +311,8 @@ std::fs::write("notes.html", &doc.html).expect("寫入失敗");
 ```rust
 let options = mhtml::Options { unsafe_html: true, ..Default::default() };
 ```
+
+裝飾主題用 `Theme::by_name("airmail")` 取得。自訂主題用 `Theme::from_dir(path)` 從資料夾載入，或用 `Theme::from_files(name, files)` 從記憶體建立，再交給 `with_theme`。
 
 更底層的階段同樣公開：`render::render` 把 Markdown 轉成已淨化的內容與文件特徵，`Page` 則把你自備的內容包成完整頁面。完整 API 請看 `cargo doc --no-deps --open`。
 

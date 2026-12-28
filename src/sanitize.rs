@@ -141,6 +141,69 @@ fn clean_with_mode(html: &str, content_only: bool, base: Option<&Url>) -> String
     }
 }
 
+/// The first tag or attribute of `html` that [`clean`] removes, described for an
+/// error message.
+pub(crate) fn first_dropped(html: &str) -> Option<String> {
+    let cleaned = clean(html);
+    let mut kept = start_tags(&cleaned).into_iter();
+    for (tag, attributes) in start_tags(html) {
+        // The parser may add elements of its own (`<tbody>`), so skip ahead.
+        let Some((_, kept_attributes)) = kept.find(|(name, _)| *name == tag) else {
+            return Some(format!("<{tag}>"));
+        };
+        if let Some(name) = attributes.iter().find(|a| !kept_attributes.contains(a)) {
+            return Some(format!("the {name} attribute of <{tag}>"));
+        }
+    }
+    None
+}
+
+/// Names of the start tags in `html`, in order, each with its attribute names.
+fn start_tags(html: &str) -> Vec<(String, Vec<String>)> {
+    let mut tags = Vec::new();
+    let mut rest = html;
+    while let Some(at) = rest.find('<') {
+        rest = &rest[at + 1..];
+        if let Some(comment) = rest.strip_prefix("!--") {
+            rest = comment.split_once("-->").map_or("", |(_, after)| after);
+            continue;
+        }
+        if !rest.starts_with(|c: char| c.is_ascii_alphabetic()) {
+            continue;
+        }
+        let end = |c: char| c.is_whitespace() || matches!(c, '/' | '>' | '=');
+        let (name, after) = rest.split_at(rest.find(end).unwrap_or(rest.len()));
+        rest = after;
+        let mut attributes = Vec::new();
+        loop {
+            rest = rest.trim_start_matches(|c: char| c.is_whitespace() || c == '/');
+            if rest.is_empty() || rest.starts_with('>') {
+                break;
+            }
+            // At least one character, so a stray `=` cannot stall the loop.
+            let first = rest.chars().next().map_or(0, char::len_utf8);
+            let len = rest[first..].find(end).map_or(rest.len(), |i| i + first);
+            attributes.push(rest[..len].to_ascii_lowercase());
+            rest = rest[len..].trim_start();
+            if let Some(value) = rest.strip_prefix('=') {
+                let value = value.trim_start();
+                rest = match value.chars().next() {
+                    Some(quote @ ('"' | '\'')) => {
+                        value[1..].split_once(quote).map_or("", |(_, after)| after)
+                    }
+                    _ => {
+                        &value[value
+                            .find(|c: char| c.is_whitespace() || c == '>')
+                            .unwrap_or(value.len())..]
+                    }
+                };
+            }
+        }
+        tags.push((name.to_ascii_lowercase(), attributes));
+    }
+    tags
+}
+
 struct ContentBase<'a>(&'a Url);
 
 impl<'a> UrlRelativeEvaluate<'a> for ContentBase<'a> {
@@ -182,6 +245,22 @@ fn safe_text_align(value: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_dropped_finds_tags_and_attributes() {
+        let dropped = |html: &str| first_dropped(html);
+        assert_eq!(dropped("<div class=\"a>b\" id=x><p>t</p></div>"), None);
+        assert_eq!(dropped("<!-- <script> --><hr/><img src='a' alt>"), None);
+        assert_eq!(dropped("<table><tr><td>1 < 2</td></tr></table>"), None);
+        assert_eq!(dropped("<div><BUTTON>"), Some("<button>".into()));
+        assert_eq!(
+            dropped("<p class=a data-x = '1'>"),
+            Some("the data-x attribute of <p>".into())
+        );
+        // Table parts outside a table are dropped by the parser.
+        assert_eq!(dropped("<tr>x</tr>"), Some("<tr>".into()));
+        assert_eq!(dropped("<p = =>"), Some("the = attribute of <p>".into()));
+    }
 
     #[test]
     fn mathml_survives() {

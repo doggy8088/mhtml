@@ -4,7 +4,10 @@
 # so you can keep your everyday look here and tweak a single run with flags.
 # Run `mhtml --print-config-path` to see where this file lives.
 
-# Color theme: "auto" (follow the system), "light" or "dark".
+# Theme: "auto" (follow the system), "light", "dark", "airmail", "majolica",
+# "night-market", the name of a custom theme in the themes folder next to the
+# default config file, or the path of a theme folder (relative to this file).
+# `mhtml --init-theme <NAME>` creates one.
 # theme = "auto"
 
 # Value of <html lang="...">. When unset, CJK documents get zh-Hant/zh-Hans/ja/ko.

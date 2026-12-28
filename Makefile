@@ -3,6 +3,8 @@
 .DEFAULT_GOAL := help
 # Chrome/Chromium used by `make screenshots` (override for other systems)
 CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+# Themes `make screenshots` takes a picture of
+SHOTS ?= light dark airmail majolica night-market
 
 .PHONY: help build release run preview example screenshots test test-rust test-npm fmt fmt-check lint check \
         install uninstall npm-pack bump version version-check tag clean
@@ -35,9 +37,9 @@ example: ## Render examples/example.md to target/example.html
 	@mkdir -p target
 	$(CARGO) run -q -- --no-config examples/example.md target/example.html --toc
 
-screenshots: release ## Regenerate docs/screenshot-{light,dark}.png (needs Chrome; set CHROME=...)
+screenshots: release ## Regenerate docs/screenshot-*.png (needs Chrome; set CHROME=..., SHOTS="light dark")
 	@mkdir -p target/shots
-	@for t in light dark; do \
+	@for t in $(SHOTS); do \
 		./target/release/mhtml --no-config examples/screenshot.md target/shots/$$t.html --theme $$t --lang zh-TW && \
 		"$(CHROME)" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
 			--window-size=860,665 --screenshot=docs/screenshot-$$t.png "file://$(CURDIR)/target/shots/$$t.html"; \

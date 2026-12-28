@@ -1,7 +1,7 @@
 //! Wraps the rendered body into a complete HTML document.
 
 use crate::style::{self, CssSource};
-use crate::theme::Theme;
+use crate::theme::{Part, Theme};
 
 /// Adaptive presentation: stylesheet always, script only when something on the
 /// page uses it (tables, code blocks, the side outline).
@@ -29,7 +29,12 @@ pub struct Page<'a> {
     pub title: &'a str,
     pub lang: &'a str,
     pub body: &'a str,
-    pub theme: Theme,
+    /// Page skeleton, header, footer and colors.
+    pub theme: &'a Theme,
+    /// Shown by themes that use `{{author}}`.
+    pub author: Option<&'a str>,
+    /// Shown by themes that use `{{date}}`.
+    pub date: Option<&'a str>,
     /// `<base href>` for relative links and images.
     pub base: Option<&'a str>,
     /// Include the built-in theme and stylesheet.
@@ -78,11 +83,20 @@ impl Page<'_> {
                     "<style id=\"mhtml-enhance\">\n{ENHANCE_CSS}</style>\n"
                 ));
             }
-            if let Some(overrides) = &self.overrides {
-                head.push_str(&format!(
-                    "<style id=\"mhtml-overrides\">\n{overrides}</style>\n"
-                ));
-            }
+        }
+        if let Some(css) = self.theme.css() {
+            head.push_str(&format!(
+                "<style id=\"mhtml-custom-theme\">\n{}\n</style>\n",
+                style::escape_style(css.trim_end())
+            ));
+        }
+        // They set variables, so they need a stylesheet that reads those.
+        if let Some(overrides) = &self.overrides
+            && (self.default_style || self.theme.css().is_some())
+        {
+            head.push_str(&format!(
+                "<style id=\"mhtml-overrides\">\n{overrides}</style>\n"
+            ));
         }
         for css in self.extra_css {
             match css {
@@ -130,7 +144,11 @@ impl Page<'_> {
             "markdown-body".to_string()
         };
         let banner = if enhance && self.title_banner {
-            format!("<h1 class=\"doc-title\">{}</h1>\n", escape(self.title))
+            self.theme.template(Part::Heading).render(&[
+                ("level", "1"),
+                ("attrs", " class=\"doc-title\""),
+                ("content", &escape(self.title)),
+            ])
         } else {
             String::new()
         };
@@ -162,12 +180,31 @@ impl Page<'_> {
             );
         }
 
-        format!(
-            "<!doctype html>\n<html lang=\"{lang}\" data-theme=\"{theme}\">\n<head>\n{head}</head>\n\
-             <body>\n{page}{scripts}</body>\n</html>\n",
-            lang = escape(self.lang),
-            theme = self.theme.as_str(),
-        )
+        let (title, lang, theme) = (
+            escape(self.title),
+            escape(self.lang),
+            escape(self.theme.name()),
+        );
+        let author = escape(self.author.unwrap_or(""));
+        let date = escape(self.date.unwrap_or(""));
+        let mut values = vec![
+            ("title", title.as_str()),
+            ("lang", &lang),
+            ("theme", &theme),
+            ("version", env!("CARGO_PKG_VERSION")),
+            ("author", &author),
+            ("date", &date),
+        ];
+        let header = self.theme.template(Part::Header).render(&values);
+        let footer = self.theme.template(Part::Footer).render(&values);
+        values.extend([
+            ("head", head.as_str()),
+            ("header", &header),
+            ("content", &page),
+            ("footer", &footer),
+            ("scripts", &scripts),
+        ]);
+        self.theme.template(Part::Page).render(&values)
     }
 }
 
@@ -224,7 +261,9 @@ mod tests {
             title: "t",
             lang: "en",
             body: "<p>x</p>",
-            theme: Theme::Auto,
+            theme: &Theme::auto(),
+            author: None,
+            date: None,
             base,
             default_style: false,
             enhance: false,
@@ -267,7 +306,9 @@ mod tests {
             title: "t",
             lang: "en",
             body: "<div class=\"mermaid-diagram\"></div>",
-            theme: Theme::Auto,
+            theme: &Theme::auto(),
+            author: None,
+            date: None,
             base: None,
             default_style: false,
             enhance: false,
@@ -284,6 +325,57 @@ mod tests {
         assert!(with.contains("id=\"mhtml-mermaid-wasm\""), "{with}");
         assert!(with.contains("Ondine.create"), "{with}");
         assert!(with.contains("mermaid-diagram"), "{with}");
+    }
+
+    #[test]
+    fn page_templates_get_escaped_text_and_raw_blocks() {
+        let theme = Theme::from_files(
+            "a&b",
+            [
+                (
+                    "header.html",
+                    "<header>{{title}}|{{author}}|{{date}}|{{lang}}</header>\n",
+                ),
+                ("footer.html", "<footer>{{theme}} v{{version}}</footer>\n"),
+                ("style.css", "p{} </style><script>x()</script>"),
+            ],
+        )
+        .unwrap();
+        let html = Page {
+            title: "<T> {{author}}",
+            lang: "en",
+            body: "<p>{{title}}</p>\n",
+            theme: &theme,
+            author: Some("A & B"),
+            date: None,
+            base: None,
+            default_style: false,
+            enhance: false,
+            main_class: "",
+            outline: None,
+            interactive: false,
+            title_banner: false,
+            highlight: false,
+            mermaid: false,
+            overrides: Some(":root { --mhtml-accent: red; }\n".into()),
+            extra_css: &[],
+        }
+        .to_html();
+        let expected = format!(
+            "<body>\n<header>&lt;T&gt; {{{{author}}}}|A &amp; B||en</header>\n\
+             <main class=\"markdown-body\">\n<p>{{{{title}}}}</p>\n</main>\n\
+             <footer>a&amp;b v{}</footer>\n</body>\n",
+            env!("CARGO_PKG_VERSION")
+        );
+        assert!(html.contains(&expected), "{html}");
+        assert!(html.contains("data-theme=\"a&amp;b\""), "{html}");
+        assert!(!html.contains("</style><script>"), "{html}");
+        // The shortcuts also work for a theme that replaces the built-in CSS.
+        let (css, overrides) = (
+            html.find("p{} ").unwrap(),
+            html.find("accent: red").unwrap(),
+        );
+        assert!(css < overrides, "{html}");
     }
 
     #[test]

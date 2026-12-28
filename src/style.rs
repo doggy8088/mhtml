@@ -5,30 +5,31 @@ use std::fs;
 use anyhow::Context;
 
 use crate::highlight;
-use crate::theme::Theme;
+use crate::theme::{Palette, Theme};
 
-const LIGHT: &str = include_str!("../assets/theme-light.css");
-const DARK: &str = include_str!("../assets/theme-dark.css");
-pub const BASE: &str = include_str!("../assets/style.css");
+pub(crate) const LIGHT: &str = include_str!("../assets/themes/light/style.css");
+const DARK: &str = include_str!("../assets/themes/dark/style.css");
+pub const BASE: &str = include_str!("../assets/themes/default/style.css");
 
-/// Color variables for the chosen theme.
+/// Built-in color variables for the chosen theme. A custom theme starts from the
+/// light ones; its own stylesheet comes later in the page.
 ///
 /// `auto` emits the light palette and lets the dark palette take over inside a
 /// `prefers-color-scheme: dark` media query, so no JavaScript is needed.
 /// With `highlight`, the matching syntax highlighting palette is appended.
-pub fn theme_css(theme: Theme, highlight: bool) -> String {
+pub fn theme_css(theme: &Theme, highlight: bool) -> String {
     let (hl_light, hl_dark) = if highlight {
         (highlight::css_light(), highlight::css_dark())
     } else {
         (String::new(), String::new())
     };
-    match theme {
-        Theme::Light => format!("{LIGHT}\n{hl_light}"),
-        Theme::Dark => format!("{DARK}\n{hl_dark}"),
+    match theme.palette() {
+        Palette::Light => format!("{LIGHT}\n{hl_light}"),
+        Palette::Dark => format!("{DARK}\n{hl_dark}"),
         // The syntax palettes use selectors of different specificity, so the
         // light one must not be active at all in dark mode: wrap it in the
         // opposite media query instead of relying on source order.
-        Theme::Auto => format!(
+        Palette::Auto => format!(
             "{LIGHT}\n@media not all and (prefers-color-scheme: dark) {{\n{hl_light}\n}}\n\
              @media (prefers-color-scheme: dark) {{\n{DARK}\n{hl_dark}\n}}\n"
         ),
@@ -136,7 +137,7 @@ mod tests {
 
     #[test]
     fn auto_theme_contains_both_palettes() {
-        let css = theme_css(Theme::Auto, false);
+        let css = theme_css(&Theme::auto(), false);
         assert!(css.contains("color-scheme: light"));
         assert!(css.contains("prefers-color-scheme: dark"));
         assert!(css.contains("color-scheme: dark"));
@@ -144,13 +145,13 @@ mod tests {
 
     #[test]
     fn explicit_themes_have_single_palette() {
-        assert!(!theme_css(Theme::Light, false).contains("prefers-color-scheme"));
-        assert!(!theme_css(Theme::Dark, false).contains("color-scheme: light"));
+        assert!(!theme_css(&Theme::light(), false).contains("prefers-color-scheme"));
+        assert!(!theme_css(&Theme::dark(), false).contains("color-scheme: light"));
     }
 
     #[test]
     fn highlight_palettes_follow_the_theme() {
-        let auto = theme_css(Theme::Auto, true);
+        let auto = theme_css(&Theme::auto(), true);
         assert!(auto.contains(".hl-"));
         // light palette only outside dark mode, dark palette only inside it
         let (before_dark, dark) = auto
@@ -159,8 +160,8 @@ mod tests {
         assert!(before_dark.contains("not all and (prefers-color-scheme: dark)"));
         assert!(before_dark.contains(".hl-") && dark.contains(".hl-"));
         assert!(auto.matches("  color-scheme: ").count() == 2);
-        assert!(theme_css(Theme::Light, true).contains(".hl-"));
-        assert!(!theme_css(Theme::Light, false).contains(".hl-"));
+        assert!(theme_css(&Theme::light(), true).contains(".hl-"));
+        assert!(!theme_css(&Theme::light(), false).contains(".hl-"));
     }
 
     #[test]

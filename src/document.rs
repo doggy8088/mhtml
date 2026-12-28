@@ -31,7 +31,7 @@ pub struct Options {
     /// and otherwise uses `"en"`.
     pub lang: Option<String>,
 
-    /// Color theme. Defaults to [`Theme::Auto`].
+    /// Templates and colors. Defaults to [`Theme::auto`].
     pub theme: Theme,
 
     /// Base for relative links and images. In content-only mode supply an
@@ -89,7 +89,7 @@ impl Default for Options {
             title: None,
             fallback_title: None,
             lang: None,
-            theme: Theme::Auto,
+            theme: Theme::auto(),
             base: None,
             default_style: true,
             enhance: true,
@@ -237,6 +237,7 @@ pub fn to_html(markdown: &str, options: &Options) -> Result<Document, InvalidCss
                 mermaid: options.mermaid,
                 toc_title: options.toc.then(|| options.toc_title.clone()),
                 enhance,
+                theme: options.theme.clone(),
             },
         )
     };
@@ -259,15 +260,18 @@ pub fn to_html(markdown: &str, options: &Options) -> Result<Document, InvalidCss
         .or_else(|| options.fallback_title.clone())
         .unwrap_or_else(|| "Markdown".into());
 
+    let plain = Theme::light();
     let html = Page {
         title: &title,
         lang: &lang,
         body: &rendered.body,
         theme: if options.content_only {
-            Theme::Light
+            &plain
         } else {
-            options.theme
+            &options.theme
         },
+        author: rendered.author.as_deref(),
+        date: rendered.date.as_deref(),
         base: base.filter(|_| !options.content_only),
         default_style: options.default_style && !options.content_only,
         enhance,
@@ -332,7 +336,7 @@ mod tests {
     #[test]
     fn theme_and_lang_reach_the_html_element() {
         let opts = Options::default()
-            .with_theme(Theme::Dark)
+            .with_theme(Theme::dark())
             .with_lang("zh-TW");
         let doc = to_html("# 標題", &opts).unwrap();
         assert!(

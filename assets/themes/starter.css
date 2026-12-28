@@ -1,0 +1,34 @@
+/* A custom mhtml theme. This file is all a theme needs.
+ *
+ * It is applied after the built-in styles, so keep only what you change. The
+ * colors below are the built-in light ones: edit them, or delete the lines you
+ * want to leave alone. More to override: --mhtml-font, --mhtml-mono,
+ * --mhtml-font-size, --mhtml-line-height, --mhtml-max-width, --mhtml-radius,
+ * and .hl-* for the colors of highlighted code.
+ *
+ * To change the HTML too, add a file with the name of a built-in template
+ * (`mhtml --init-theme <NAME> --full` copies them all), for example header.html:
+ *
+ *   <header class="site-header">{{title}}</header>
+ *
+ * `mhtml --help` lists the templates and their variables under THEMES.
+ */
+:root {
+  color-scheme: light;
+  --mhtml-bg: #ffffff;
+  --mhtml-fg: #1f2328;
+  --mhtml-muted: #59636e;
+  --mhtml-border: #d1d9e0;
+  --mhtml-accent: #0969da;
+  --mhtml-code-bg: #f6f8fa;
+  --mhtml-code-fg: #1f2328;
+  --mhtml-inline-code-bg: #eff1f3;
+  --mhtml-quote-border: #d1d9e0;
+  --mhtml-table-stripe: #f6f8fa;
+  --mhtml-mark: #fff8c5;
+  --mhtml-note: #0969da;
+  --mhtml-tip: #1a7f37;
+  --mhtml-important: #8250df;
+  --mhtml-warning: #9a6700;
+  --mhtml-caution: #cf222e;
+}

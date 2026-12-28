@@ -1,0 +1,192 @@
+/* night-market: a Taiwanese night market after sunset. Lit lanterns hang over the
+ * page, the title is a neon sign, section headings are strung with bulbs, and a row
+ * of stalls stands at the foot.
+ *
+ * Pictures are SVG in data: URLs, so the page needs no other file. In them "#" is
+ * written %23, and a backslash at the end of a line continues the string.
+ */
+:root {
+  color-scheme: dark;
+  --mhtml-bg: #211a3b;
+  --mhtml-fg: #f5ecdc;
+  --mhtml-muted: #b9accb;
+  --mhtml-border: #4d4272;
+  --mhtml-accent: #ffc163;
+  --mhtml-code-bg: #171129;
+  --mhtml-code-fg: #f0e8f7;
+  --mhtml-inline-code-bg: #342a57;
+  --mhtml-quote-border: #ff7f6e;
+  --mhtml-table-stripe: #281f47;
+  --mhtml-mark: #7a4a10;
+  --mhtml-note: #7fc4ff;
+  --mhtml-tip: #63dcb4;
+  --mhtml-important: #ff9ccf;
+  --mhtml-warning: #ffc163;
+  --mhtml-caution: #ff8577;
+  --mhtml-radius: 10px;
+  --mhtml-font: "Avenir Next", "Segoe UI", "Noto Sans TC", "PingFang TC",
+    "Microsoft JhengHei", system-ui, sans-serif;
+
+  --nm-round: "Arial Rounded MT Bold", "Yuanti TC", "jf-openhuninn-2.0", "Hiragino Maru Gothic ProN",
+    "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --nm-neon: #ff6f8f;
+  --nm-lanterns: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 170'>\
+<defs>\
+<radialGradient id='h'><stop stop-color='%23ffb347' stop-opacity='.42'/><stop offset='1' stop-color='%23ffb347' stop-opacity='0'/></radialGradient>\
+<radialGradient id='r' cy='.56' r='.62'><stop stop-color='%23ffe08a'/><stop offset='.38' stop-color='%23ff8b3d'/><stop offset='1' stop-color='%23c81e33'/></radialGradient>\
+<radialGradient id='a' cy='.56' r='.62'><stop stop-color='%23fffbe0'/><stop offset='.45' stop-color='%23ffcf5c'/><stop offset='1' stop-color='%23d97706'/></radialGradient>\
+<g id='rib'><path d='M0 16V60M-10 17C-17 28-17 48-10 59M10 17C17 28 17 48 10 59M-19 21C-27 32-27 44-19 55M19 21C27 32 27 44 19 55' fill='none' stroke='%237a0f22' stroke-opacity='.38' stroke-width='1.3'/></g>\
+<g id='cap'><path d='M0-2V11' stroke='%236d5f94' stroke-width='1.6'/><rect x='-12' y='10' width='24' height='6' rx='2' fill='%23f2b33d'/><rect x='-12' y='60' width='24' height='6' rx='2' fill='%23f2b33d'/><path d='M0 66V72M-4 72V86M0 72V90M4 72V86' stroke='%23f2b33d' stroke-width='1.8' stroke-linecap='round'/></g>\
+<g id='red'><circle cy='38' r='62' fill='url(%23h)'/><ellipse cy='38' rx='29' ry='24' fill='url(%23r)'/><use href='%23rib'/><use href='%23cap'/></g>\
+<g id='amber'><circle cy='38' r='62' fill='url(%23h)'/><ellipse cy='38' rx='29' ry='24' fill='url(%23a)'/><use href='%23rib'/><use href='%23cap'/></g>\
+</defs>\
+<path d='M0 8Q200 76 400 8' fill='none' stroke='%236d5f94' stroke-width='2'/>\
+<use href='%23red' transform='translate(200 44)'/>\
+<use href='%23amber' transform='translate(100 34) scale(.78)'/>\
+<use href='%23amber' transform='translate(300 34) scale(.78)'/>\
+<use href='%23red' transform='translate(22 15) scale(.62)'/>\
+<use href='%23red' transform='translate(378 15) scale(.62)'/>\
+</svg>");
+  --nm-stalls: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 170'>\
+<defs>\
+<linearGradient id='lit' x2='0' y2='1'><stop stop-color='%23ffdf8e'/><stop offset='1' stop-color='%23f08a3c'/></linearGradient>\
+<radialGradient id='halo'><stop stop-color='%23ffb347' stop-opacity='.34'/><stop offset='1' stop-color='%23ffb347' stop-opacity='0'/></radialGradient>\
+</defs>\
+<path d='M0 150V84H34V62H66V92H176V70H196V54H222V86H372V60H398V78H424V90H548V72H560V150Z' fill='%232c2350'/>\
+<ellipse cx='118' cy='112' rx='150' ry='62' fill='url(%23halo)'/><ellipse cx='402' cy='112' rx='160' ry='62' fill='url(%23halo)'/>\
+<g>\
+<rect x='44' y='84' width='150' height='46' fill='url(%23lit)'/>\
+<path d='M44 74V160M194 74V160' stroke='%23110c20' stroke-width='4'/>\
+<path d='M66 122V108H92V122ZM70 108C70 100 88 100 88 108ZM79 102V98' fill='%23432038' stroke='%23432038' stroke-width='2'/>\
+<path d='M112 122V112H150V122ZM118 112V92M126 112V96M134 112V90M142 112V95' stroke='%23432038' stroke-width='2' fill='%23432038'/>\
+<g fill='%23a83a2a'><circle cx='118' cy='94' r='4'/><circle cx='118' cy='102' r='4'/><circle cx='126' cy='98' r='4'/><circle cx='126' cy='106' r='4'/><circle cx='134' cy='92' r='4'/><circle cx='134' cy='100' r='4'/><circle cx='142' cy='97' r='4'/><circle cx='142' cy='105' r='4'/></g>\
+<rect x='36' y='122' width='166' height='34' rx='3' fill='%23b3283b'/><rect x='36' y='122' width='166' height='5' fill='%23ffc163'/>\
+<path d='M32 74 48 50H190L206 74Z' fill='%23f6ead6'/>\
+<path d='M32 74 48 50H66L57 74ZM82 74 84 50H101L107 74ZM132 74 137 50H154L157 74ZM182 74 172 50H190L206 74Z' fill='%23d63447'/>\
+<path d='M32 74a12.5 9 0 0 0 25 0ZM82 74a12.5 9 0 0 0 25 0ZM132 74a12.5 9 0 0 0 25 0ZM182 74a12 9 0 0 0 24 0Z' fill='%23d63447'/>\
+<path d='M57 74a12.5 9 0 0 0 25 0ZM107 74a12.5 9 0 0 0 25 0ZM157 74a12.5 9 0 0 0 25 0Z' fill='%23f6ead6'/>\
+</g>\
+<g>\
+<rect x='316' y='84' width='172' height='46' fill='url(%23lit)'/>\
+<path d='M316 74V160M488 74V160' stroke='%23110c20' stroke-width='4'/>\
+<path d='M336 122 332 98H354L350 122ZM364 122 360 98H382L378 122ZM392 122 388 98H410L406 122Z' fill='%23fff3dc'/>\
+<path d='M334 108H352L350 122H336ZM362 108H380L378 122H364ZM390 108H408L406 122H392Z' fill='%23a4643a'/>\
+<path d='M345 98 349 86M373 98 377 86M401 98 405 86' stroke='%23d63447' stroke-width='3' stroke-linecap='round'/>\
+<g fill='%23331a22'><circle cx='340' cy='118' r='2'/><circle cx='346' cy='118' r='2'/><circle cx='343' cy='114' r='2'/><circle cx='368' cy='118' r='2'/><circle cx='374' cy='118' r='2'/><circle cx='371' cy='114' r='2'/><circle cx='396' cy='118' r='2'/><circle cx='402' cy='118' r='2'/><circle cx='399' cy='114' r='2'/></g>\
+<path d='M430 122V106H472V122ZM436 106C436 94 466 94 466 106ZM451 97V92' fill='%23432038' stroke='%23432038' stroke-width='2'/>\
+<path d='M442 86C438 80 446 78 442 71M458 86C454 80 462 78 458 71' fill='none' stroke='%23fff3dc' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/>\
+<rect x='308' y='122' width='188' height='34' rx='3' fill='%231f7f73'/><rect x='308' y='122' width='188' height='5' fill='%23ffc163'/>\
+<path d='M304 74 320 50H484L500 74Z' fill='%23f6ead6'/>\
+<path d='M304 74 320 50H340L332 74ZM360 74 364 50H384L388 74ZM416 74 418 50H440L444 74ZM472 74 464 50H484L500 74Z' fill='%23249b8b'/>\
+<path d='M304 74a14 9 0 0 0 28 0ZM360 74a14 9 0 0 0 28 0ZM416 74a14 9 0 0 0 28 0ZM472 74a14 9 0 0 0 28 0Z' fill='%23249b8b'/>\
+<path d='M332 74a14 9 0 0 0 28 0ZM388 74a14 9 0 0 0 28 0ZM444 74a14 9 0 0 0 28 0Z' fill='%23f6ead6'/>\
+</g>\
+<g stroke='%23110c20' stroke-width='3' stroke-linecap='round'>\
+<path d='M230 162 234 146M252 162 248 146M266 162 270 146M288 162 284 146M520 162 524 146M542 162 538 146'/></g>\
+<g fill='%23d63447'><rect x='228' y='141' width='26' height='6' rx='3'/><rect x='264' y='141' width='26' height='6' rx='3'/><rect x='518' y='141' width='26' height='6' rx='3'/></g>\
+<rect y='158' width='560' height='12' fill='%23110c20'/>\
+</svg>");
+}
+
+/* ---- Street ------------------------------------------------------------ */
+
+@media screen {
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  body > * { width: 100%; }
+  body::before,
+  body::after { content: ""; flex: none; background: var(--nm-lanterns) 50% 0 / auto 100% repeat-x; }
+  body::before { height: 170px; }
+  body::after { height: 170px; margin-top: auto; background-image: var(--nm-stalls); }
+}
+
+body > .markdown-body,
+.mhtml-layout > .markdown-body { padding-top: 0.5rem; }
+
+/* ---- Text -------------------------------------------------------------- */
+
+.markdown-body :is(h1, h2, h3, h4) { font-family: var(--nm-round); }
+
+/* The neon sign: two tubes for the frame, one for the letters. */
+.markdown-body > h1:first-child,
+.markdown-body > h1.doc-title {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 1em;
+  padding: 0.5em 0.85em 0.55em;
+  color: color-mix(in srgb, var(--mhtml-accent) 55%, #fff);
+  font-weight: 600;
+  text-shadow: 0 0 0.12em var(--mhtml-accent), 0 0 0.6em color-mix(in srgb, var(--mhtml-accent) 60%, transparent);
+  background: var(--mhtml-code-bg);
+  border: 3px solid var(--nm-neon);
+  border-radius: 18px;
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--nm-neon) 65%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--nm-neon) 40%, transparent);
+}
+h1 .title-sub { text-shadow: none; }
+
+/* A wire with bulbs. */
+.markdown-body h2 {
+  padding-bottom: 0.75em;
+  border-bottom: 0;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--mhtml-accent) 55%, #fff) 0 2px, var(--mhtml-accent) 2.5px 3px, color-mix(in srgb, var(--mhtml-accent) 28%, transparent) 3.5px, transparent 8px)
+      0 100% / 30px 16px round no-repeat,
+    linear-gradient(var(--mhtml-border), var(--mhtml-border)) 0 calc(100% - 11px) / 100% 1px no-repeat;
+}
+.markdown-body h3 { border-left-color: var(--nm-neon); }
+
+.markdown-body > nav.toc { background: var(--mhtml-code-bg); }
+
+.hl-comment { color: #9b90b8; }
+
+/* Snacks between sections. */
+hr {
+  height: auto;
+  overflow: visible;
+  background: none;
+  text-align: center;
+  line-height: 1.6;
+}
+hr::before {
+  content: "🧋 🍢 🍡";
+  content: "🧋 🍢 🍡" / "";
+  font-size: 1.15em;
+  word-spacing: 0.6em;
+}
+
+@media (max-width: 600px) {
+  body::before { height: 118px; }
+  body::after { height: 118px; }
+}
+
+@media (forced-colors: active) {
+  .markdown-body h2 { border-bottom: 1px solid CanvasText; }
+}
+
+/* On paper: dark ink, no sky. */
+@media print {
+  :root {
+    color-scheme: light;
+    --mhtml-bg: #fff;
+    --mhtml-fg: #1d1633;
+    --mhtml-muted: #5a5070;
+    --mhtml-border: #c9c1da;
+    --mhtml-accent: #8a4b00;
+    --mhtml-code-bg: #f6f3fa;
+    --mhtml-code-fg: #1d1633;
+    --mhtml-inline-code-bg: #eee9f5;
+    --mhtml-table-stripe: #f6f3fa;
+    --mhtml-mark: #ffe6b0;
+    --mhtml-note: #1f5fa8;
+    --mhtml-tip: #14694f;
+    --mhtml-important: #a02468;
+    --mhtml-warning: #8a4b00;
+    --mhtml-caution: #b3261e;
+  }
+  pre code * { color: inherit !important; }
+  .markdown-body > h1:first-child,
+  .markdown-body > h1.doc-title { color: inherit; text-shadow: none; box-shadow: none; }
+}

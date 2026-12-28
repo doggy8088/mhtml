@@ -2,8 +2,6 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-use crate::theme::Theme;
-
 // The help texts live in assets/help-*.txt so they are easy to edit and review;
 // the tests below keep them in sync with the real flags, config keys and CSS.
 #[derive(Debug, Parser)]
@@ -14,7 +12,7 @@ use crate::theme::Theme;
     long_about = include_str!("../assets/help-long-about.txt"),
     after_help = include_str!("../assets/help-after-short.txt"),
     after_long_help = include_str!("../assets/help-after-long.txt"),
-    override_usage = "mhtml [OPTIONS] <INPUT> [OUTPUT]\n       <markdown> | mhtml [OPTIONS]\n       mhtml --init-config | --print-config-path",
+    override_usage = "mhtml [OPTIONS] <INPUT> [OUTPUT]\n       <markdown> | mhtml [OPTIONS]\n       mhtml --init-config | --print-config-path\n       mhtml --init-theme <NAME|PATH> [--full]",
     help_template = "{name} {version}\n{usage-heading} {usage}\n\n{about-with-newline}\n{all-args}\n{after-help}"
 )]
 pub struct Cli {
@@ -24,9 +22,11 @@ pub struct Cli {
     /// HTML file to write ('-' writes to stdout). Omit to preview in a browser
     pub output: Option<PathBuf>,
 
-    /// Color theme [default: auto]
-    #[arg(short, long, value_enum)]
-    pub theme: Option<Theme>,
+    /// Theme: auto (follows the system), light, dark, airmail, majolica,
+    /// night-market, the name of a custom theme, or the path of a theme folder
+    /// [default: auto]
+    #[arg(short, long, value_name = "NAME|PATH")]
+    pub theme: Option<String>,
 
     /// Extra stylesheet (file path or http(s) URL); may be repeated.
     /// Files are inlined, URLs are linked. Applied after the config file's CSS
@@ -169,6 +169,15 @@ pub struct Cli {
     /// Create a commented config file at the default location and exit
     #[arg(long)]
     pub init_config: bool,
+
+    /// Create a custom theme (a style.css to edit) in the themes folder next to
+    /// the default config file, or at a path, and exit
+    #[arg(long, value_name = "NAME|PATH")]
+    pub init_theme: Option<String>,
+
+    /// With --init-theme: also copy every built-in HTML template
+    #[arg(long, requires = "init_theme")]
+    pub full: bool,
 }
 
 /// Resolves a `--x` / `--no-x` flag pair: whichever was given wins, `None` when
@@ -196,9 +205,9 @@ mod help_tests {
     const AFTER_SHORT: &str = include_str!("../assets/help-after-short.txt");
     const AFTER_LONG: &str = include_str!("../assets/help-after-long.txt");
     const STYLE_CSS: &str = concat!(
-        include_str!("../assets/style.css"),
-        include_str!("../assets/theme-light.css"),
-        include_str!("../assets/theme-dark.css"),
+        include_str!("../assets/themes/default/style.css"),
+        include_str!("../assets/themes/light/style.css"),
+        include_str!("../assets/themes/dark/style.css"),
         include_str!("../assets/enhance.css")
     );
     const CONFIG_TEMPLATE: &str = include_str!("../assets/config.toml");
@@ -370,6 +379,7 @@ mod help_tests {
             "OUTPUT CONTRACT",
             "EXAMPLES",
             "STYLING HOOKS",
+            "THEMES",
             "MARKDOWN SUPPORTED",
             "CONFIG FILE",
             "SECURITY",

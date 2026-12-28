@@ -8,11 +8,11 @@ use std::collections::HashMap;
 use ammonia::Url;
 use pulldown_cmark::{
     CodeBlockKind, CowStr, Event, HeadingLevel, MetadataBlockKind, Options, Parser, Tag, TagEnd,
-    html,
 };
 
 use crate::enhance::{self, Profile};
-use crate::{highlight, page, sanitize};
+use crate::theme::{Part, Theme};
+use crate::{elements, highlight, page, sanitize};
 
 #[derive(Debug, Clone, Default)]
 pub struct RenderOptions {
@@ -27,6 +27,8 @@ pub struct RenderOptions {
     /// Adaptive presentation: classify lists, tables and headings, and build a
     /// side outline for long documents.
     pub enhance: bool,
+    /// Supplies the templates for headings, lists, tables, code and so on.
+    pub theme: Theme,
 }
 
 #[derive(Debug, Clone)]
@@ -35,6 +37,10 @@ pub struct Rendered {
     pub body: String,
     /// Best-effort document title (front matter, then first heading).
     pub title: Option<String>,
+    /// `author:` from the front matter.
+    pub author: Option<String>,
+    /// `date:` from the front matter, as written.
+    pub date: Option<String>,
     /// True when at least one code block was highlighted (so the highlight CSS
     /// is needed).
     pub uses_highlight: bool,
@@ -129,7 +135,7 @@ fn render_with_mode(
         drop_flank_fixes(events)
     };
 
-    let (mut events, front_matter_title) = strip_front_matter(events);
+    let (mut events, front_matter) = strip_front_matter(events);
     if content_only {
         for event in &mut events {
             *event = match event {
@@ -148,7 +154,7 @@ fn render_with_mode(
         events
     };
     let (events, uses_mermaid) = if opts.mermaid {
-        render_mermaid(events)
+        render_mermaid(events, &opts.theme)
     } else {
         (events, false)
     };
@@ -163,8 +169,24 @@ fn render_with_mode(
         (events, Profile::default())
     };
 
-    let mut html_out = String::with_capacity(source.len() * 2);
-    html::push_html(&mut html_out, events.into_iter());
+    let toc = opts
+        .toc_title
+        .as_ref()
+        .and_then(|title| build_toc(&headings, title, &opts.theme));
+    // The TOC goes in after sanitizing, so its place is marked with a line of
+    // text that the document itself does not contain.
+    let toc_mark = (0..)
+        .map(|n| format!("mhtml-toc-{n}"))
+        .find(|mark| !source.contains(mark.as_str()))
+        .expect("some number is unused")
+        + "\n";
+    let events = if toc.is_some() {
+        insert_toc_mark(events, &headings, &toc_mark)
+    } else {
+        events
+    };
+
+    let html_out = elements::write(events, &profile, &opts.theme, opts.enhance);
 
     let mut body = if content_only {
         sanitize::clean_content(&html_out, base)
@@ -173,23 +195,12 @@ fn render_with_mode(
     } else {
         sanitize::clean(&html_out)
     };
-    if let Some(toc_title) = &opts.toc_title {
-        // Built from escaped text only, so it is added after sanitizing. It goes
-        // right after a leading page title (H1), otherwise at the very top.
-        let at = match headings.first() {
-            Some(h) if h.level == HeadingLevel::H1 => {
-                let after_h1 = body.find("</h1>").map_or(0, |i| i + "</h1>".len() + 1);
-                // Keep the reading-time line under the title, above the TOC.
-                match body[after_h1.min(body.len())..].strip_prefix("<p class=\"doc-meta\">") {
-                    Some(_) => body[after_h1..]
-                        .find("</p>")
-                        .map_or(after_h1, |i| after_h1 + i + "</p>".len() + 1),
-                    None => after_h1,
-                }
-            }
-            _ => 0,
-        };
-        body.insert_str(at.min(body.len()), &build_toc(&headings, toc_title));
+    if let Some(toc) = toc {
+        // Built from escaped text only, so it needs no sanitizing.
+        match body.find(&toc_mark) {
+            Some(at) => body.replace_range(at..at + toc_mark.len(), &toc),
+            None => body.insert_str(0, &toc),
+        }
     }
     let heading_title = headings
         .iter()
@@ -203,12 +214,14 @@ fn render_with_mode(
                 "Contents".into()
             }
         });
-        build_outline(&headings, &title)
+        build_outline(&headings, &title, &opts.theme)
     });
 
     Rendered {
         body,
-        title: front_matter_title.or(heading_title.clone()),
+        title: front_matter.title.or(heading_title.clone()),
+        author: front_matter.author,
+        date: front_matter.date,
         uses_highlight,
         uses_mermaid,
         profile,
@@ -220,11 +233,8 @@ fn render_with_mode(
 
 /// H2/H3 outline for the sticky sidebar. Like the TOC it is built from escaped
 /// text only, so it is added after sanitizing.
-fn build_outline(headings: &[Heading], title: &str) -> String {
-    let mut html = format!(
-        "<nav class=\"toc toc-side\" aria-label=\"{0}\">\n<strong>{0}</strong>\n<ul>\n",
-        page::escape(title)
-    );
+fn build_outline(headings: &[Heading], title: &str, theme: &Theme) -> String {
+    let mut html = String::from("<ul>\n");
     let mut open_sub = false;
     let mut open_item = false;
     for h in headings.iter().filter(|h| !h.text.is_empty()) {
@@ -266,33 +276,87 @@ fn build_outline(headings: &[Heading], title: &str) -> String {
     if open_item {
         html.push_str("</li>\n");
     }
-    html.push_str("</ul>\n</nav>\n");
-    html
+    html.push_str("</ul>\n");
+    let title = page::escape(title);
+    theme.template(Part::Toc).render(&[
+        ("title", &title),
+        (
+            "attrs",
+            &format!(" class=\"toc toc-side\" aria-label=\"{title}\""),
+        ),
+        ("content", &html),
+    ])
+}
+
+/// Puts `mark` right after the page title when the document has one (the first
+/// heading is an H1), otherwise at the very top.
+fn insert_toc_mark<'a>(
+    mut events: Vec<Event<'a>>,
+    headings: &[Heading],
+    mark: &str,
+) -> Vec<Event<'a>> {
+    let title = headings
+        .first()
+        .filter(|h| h.level == HeadingLevel::H1)
+        .and_then(|_| {
+            events
+                .iter()
+                .position(|e| matches!(e, Event::End(TagEnd::Heading(_))))
+        });
+    let at = match title {
+        // Keep the reading-time line under the title, above the TOC.
+        Some(end) => match events.get(end + 1) {
+            Some(Event::Html(html)) if html.starts_with("<p class=\"doc-meta\">") => end + 2,
+            _ => end + 1,
+        },
+        None => 0,
+    };
+    events.insert(at, Event::Html(CowStr::from(mark.to_string())));
+    events
+}
+
+/// The front matter values that a page can show.
+#[derive(Default)]
+struct FrontMatter {
+    title: Option<String>,
+    author: Option<String>,
+    date: Option<String>,
 }
 
 /// Removes a leading YAML front matter block from the stream and returns the
-/// `title:` value when there is one.
-fn strip_front_matter(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Option<String>) {
+/// values it is read for.
+fn strip_front_matter(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, FrontMatter) {
     let mut out = Vec::with_capacity(events.len());
-    let mut title = None;
+    let mut found = FrontMatter::default();
     let mut in_meta = false;
 
     for event in events {
         match event {
             Event::Start(Tag::MetadataBlock(MetadataBlockKind::YamlStyle)) => in_meta = true,
             Event::End(TagEnd::MetadataBlock(_)) => in_meta = false,
-            Event::Text(text) if in_meta && title.is_none() => title = yaml_title(&text),
+            Event::Text(text) if in_meta => {
+                let FrontMatter {
+                    title,
+                    author,
+                    date,
+                } = &mut found;
+                for (key, value) in [("title", title), ("author", author), ("date", date)] {
+                    if value.is_none() {
+                        *value = yaml_value(&text, key);
+                    }
+                }
+            }
             other if !in_meta => out.push(other),
             _ => {}
         }
     }
-    (out, title)
+    (out, found)
 }
 
-/// Tiny `title:` extractor — enough for front matter without a YAML parser.
-fn yaml_title(block: &str) -> Option<String> {
+/// Tiny `key: value` extractor — enough for front matter without a YAML parser.
+fn yaml_value(block: &str, key: &str) -> Option<String> {
     block.lines().find_map(|line| {
-        let value = line.strip_prefix("title:")?.trim();
+        let value = line.strip_prefix(key)?.strip_prefix(':')?.trim();
         let value = value
             .strip_prefix('"')
             .and_then(|v| v.strip_suffix('"'))
@@ -346,8 +410,8 @@ fn assign_heading_ids(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, Vec<Heading>) 
 }
 
 /// Nested `<nav class="toc">` list. A lone H1 is the page title, so it is left
-/// out; the list goes down to H4.
-fn build_toc(headings: &[Heading], title: &str) -> String {
+/// out; the list goes down to H4. `None` when there is nothing to list.
+fn build_toc(headings: &[Heading], title: &str, theme: &Theme) -> Option<String> {
     let h1_count = headings
         .iter()
         .filter(|h| h.level == HeadingLevel::H1)
@@ -359,13 +423,10 @@ fn build_toc(headings: &[Heading], title: &str) -> String {
         .filter(|(l, h)| *l >= min_level && *l <= 4 && !h.text.is_empty())
         .collect();
     if items.is_empty() {
-        return String::new();
+        return None;
     }
 
-    let mut html = format!(
-        "<nav class=\"toc\">\n<strong>{}</strong>\n",
-        page::escape(title)
-    );
+    let mut html = String::new();
     let mut stack: Vec<usize> = Vec::new();
     for (level, h) in items {
         while stack.last().is_some_and(|&top| top > level) {
@@ -388,8 +449,11 @@ fn build_toc(headings: &[Heading], title: &str) -> String {
     for _ in &stack {
         html.push_str("</li>\n</ul>\n");
     }
-    html.push_str("</nav>\n");
-    html
+    Some(theme.template(Part::Toc).render(&[
+        ("title", &page::escape(title)),
+        ("attrs", " class=\"toc\""),
+        ("content", &html),
+    ]))
 }
 
 /// CommonMark's flanking rules treat CJK and fullwidth punctuation like ASCII
@@ -877,7 +941,7 @@ fn render_math(events: Vec<Event<'_>>) -> Vec<Event<'_>> {
 /// renderer turns into an SVG in the browser. The source is escaped, so the
 /// page stays safe even with `--unsafe-html`, and it stays visible until (or
 /// instead of) rendering.
-fn render_mermaid(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, bool) {
+fn render_mermaid<'a>(events: Vec<Event<'a>>, theme: &Theme) -> (Vec<Event<'a>>, bool) {
     let mut out = Vec::with_capacity(events.len());
     let mut used = false;
     let mut iter = events.into_iter();
@@ -901,16 +965,19 @@ fn render_mermaid(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, bool) {
             }
         }
         used = true;
-        out.push(Event::Html(CowStr::from(format!(
-            "<div class=\"mermaid-diagram\"><pre><code class=\"language-mermaid\">{}</code></pre></div>\n",
-            page::escape(&source)
-        ))));
+        out.push(Event::Html(CowStr::from(
+            theme.template(Part::Mermaid).render(&[
+                ("attrs", " class=\"mermaid-diagram\""),
+                ("content", &page::escape(&source)),
+            ]),
+        )));
     }
     (out, used)
 }
 
-/// Replaces fenced code blocks that have a known language with pre-highlighted
-/// HTML. Blocks without a language, or with an unknown one, stay untouched.
+/// Replaces the text of fenced code blocks that have a known language with
+/// highlighted HTML. Blocks without a language, or with an unknown one, stay
+/// untouched.
 fn highlight_code_blocks(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, bool) {
     let mut out = Vec::with_capacity(events.len());
     let mut used = false;
@@ -939,10 +1006,12 @@ fn highlight_code_blocks(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, bool) {
         match highlight::highlight(&info, &code) {
             Some(inner) => {
                 used = true;
-                let lang = crate::page::escape(highlight::language(&info));
-                out.push(Event::Html(CowStr::from(format!(
-                    "<pre><code class=\"language-{lang}\">{inner}</code></pre>\n"
+                let lang = highlight::language(&info).to_string();
+                out.push(Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(
+                    CowStr::from(lang),
                 ))));
+                out.push(Event::Html(CowStr::from(inner)));
+                out.push(Event::End(TagEnd::CodeBlock));
             }
             None => {
                 out.push(event);
@@ -1280,6 +1349,41 @@ mod tests {
         assert!(body.contains("B &amp; C"), "{body}");
         assert!(!body.contains("<a href=\"#title\">"), "{body}");
         assert_eq!(body.matches("<ul>").count(), body.matches("</ul>").count());
+    }
+
+    #[test]
+    fn the_toc_finds_its_place_whatever_the_heading_template() {
+        let theme = Theme::from_files(
+            "t",
+            [("elements/heading.html", "<div{{attrs}}>{{content}}</div>\n")],
+        )
+        .unwrap();
+        let opts = RenderOptions {
+            toc_title: Some("TOC".into()),
+            theme,
+            ..Default::default()
+        };
+        // The document uses the first candidate for the marker itself.
+        let body = render("# T\n\nmhtml-toc-0\n\n## A\n", &opts).body;
+        assert!(
+            body.starts_with("<div id=\"t\">T</div>\n<nav class=\"toc\">"),
+            "{body}"
+        );
+        assert!(body.contains("<p>mhtml-toc-0</p>"), "{body}");
+        assert!(!body.contains("mhtml-toc-1"), "{body}");
+    }
+
+    #[test]
+    fn front_matter_supplies_author_and_date() {
+        let r = render(
+            "---\ntitle: T\nauthor: 'Will'\ndate: 2026-12-28\nauthors: x\n---\nbody",
+            &RenderOptions::default(),
+        );
+        assert_eq!(r.title.as_deref(), Some("T"));
+        assert_eq!(r.author.as_deref(), Some("Will"));
+        assert_eq!(r.date.as_deref(), Some("2026-12-28"));
+        let r = render("---\nauthor:\n  - A\n---\n# H", &RenderOptions::default());
+        assert_eq!((r.title.as_deref(), r.author), (Some("H"), None));
     }
 
     #[test]

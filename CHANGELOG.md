@@ -4,6 +4,28 @@
 
 每個版本都會同時發布到 [GitHub Releases](https://github.com/doggy8088/mhtml/releases)、npm 的 [`mhtml-cli`](https://www.npmjs.com/package/mhtml-cli)，以及從 0.4.0 起的 crates.io [`mhtml`](https://crates.io/crates/mhtml)。
 
+## [未發布]
+
+### 新增
+
+- 三款內建的裝飾主題：`--theme airmail`（航空信）、`majolica`（台灣花磚）、`night-market`（台灣夜市，深色）。插圖是寫在 CSS 裡的 SVG，輸出仍是單一檔案。
+- 自訂主題：一個資料夾放一份 `style.css` 就是一個主題，以 `--theme <名稱或路徑>` 或設定檔的 `theme` 套用。
+  - 放入與內建範本同名的 HTML 檔即可覆寫，包含整頁骨架、頁首、頁尾，以及標題、清單、表格、程式碼、引用、Alerts、Mermaid 和目錄。
+  - 範本以 `{{變數}}` 取得標題、語言、作者、日期、版本等內容。變數拼錯、漏掉必要變數或檔名不符時會報錯。
+- `--init-theme <名稱或路徑>` 建立自訂主題，加上 `--full` 會一併複製內建的 HTML 範本。
+- front matter 的 `author` 與 `date` 可在主題的頁首、頁尾顯示。
+- Rust 函式庫新增 `Theme::from_dir`、`Theme::from_files`、`Theme::by_name`、`Theme::built_in_names` 與 `ThemeError`。
+
+### 變更
+
+- 內建的 light 與 dark 改為共用同一套 HTML 範本（`assets/themes/default/`），兩者只差在 CSS。內建主題的輸出不變。
+- `--theme` 指定不存在的主題時，結束碼由 2 改為 1，錯誤訊息會列出查找的資料夾。
+- **破壞性變更（Rust 函式庫）**：
+  - `Theme` 由 enum 改為 struct：`Theme::Auto`、`Theme::Light`、`Theme::Dark` 改為 `Theme::auto()`、`Theme::light()`、`Theme::dark()`，`as_str()` 改為 `name()`，且不再是 `Copy`。
+  - `Page` 的 `theme` 改為參考，並新增 `author` 與 `date` 欄位。
+  - `RenderOptions` 新增 `theme`，`Rendered` 新增 `author` 與 `date`，`enhance::Profile` 新增 `lists` 與 `tables`。
+  - `style::theme_css` 的主題參數改為參考。
+
 ## [0.6.0] - 2026-11-24
 
 ### 新增
