@@ -80,10 +80,10 @@ try {
     <div class="wrap stage">
       <pre class="source" tabindex="0" role="region" aria-label="{{heroSource}}"><code>{{heroMarkdown}}</code></pre>
       <div class="result">
-        <fieldset class="picker" id="picker" hidden>
-          <legend>{{heroPicker}}</legend>
+        <div class="picker" id="picker" role="radiogroup" aria-labelledby="picker-label" hidden>
+          <span id="picker-label">{{heroPicker}}</span>
           {{heroThemes}}
-        </fieldset>
+        </div>
         <div class="sheet" id="hero-pages"><iframe class="shown" src="/demo/{{code}}-airmail.html" title="{{heroResult}}" sandbox="allow-scripts"></iframe></div>
       </div>
     </div>
@@ -127,13 +127,18 @@ try {
   </section>
 
   <section class="inside" id="inside" aria-labelledby="inside-title">
-    <div class="wrap">
-      <h2 id="inside-title">{{insideTitle}}</h2>
-      <p class="intro">{{insideLeadSized}}</p>
-      <dl class="parts">
-        {{parts}}
-      </dl>
-      <p class="hint">{{insideImages}}</p>
+    <div class="wrap contents">
+      <div>
+        <h2 id="inside-title">{{insideTitle}}</h2>
+        <p class="intro">{{insideLeadSized}}</p>
+        <img class="picture" src="/assets/images/inside.webp?v={{build}}" alt="{{insideAlt}}" width="921" height="937" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <dl class="parts">
+          {{parts}}
+        </dl>
+        <p class="hint">{{insideImages}}</p>
+      </div>
     </div>
   </section>
 
@@ -154,6 +159,7 @@ mhtml notes.md --theme corp</code></pre><button type="button" data-copy hidden>{
         <p>{{themesHtml}}</p>
       </div>
       <div>
+        <img class="picture" src="/assets/images/themes.webp?v={{build}}" alt="{{themesAlt}}" width="1100" height="736" loading="lazy" decoding="async">
         <h2>{{defaultTitle}}</h2>
         <p class="intro">{{defaultLead}}</p>
         <p class="step">{{defaultInit}}</p>

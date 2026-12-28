@@ -66,7 +66,8 @@ cpSync(WASM, `${DIST}/assets/mhtml.wasm`);
 const js = `${DIST}/assets/js`;
 const scripts = readdirSync(js).map((name) => `${js}/${name}`);
 const hash = createHash('sha256');
-for (const file of [...scripts, `${DIST}/assets/site.css`, WASM]) hash.update(readFileSync(file));
+const images = readdirSync(`${DIST}/assets/images`).map((name) => `${DIST}/assets/images/${name}`);
+for (const file of [...scripts, ...images, `${DIST}/assets/site.css`, WASM]) hash.update(readFileSync(file));
 const build = hash.digest('hex').slice(0, 10);
 for (const file of scripts) {
   writeFileSync(file, readFileSync(file, 'utf8').replace(/'\.{1,2}\/[\w-]+\.(?:js|wasm)(?=')/g, `$&?v=${build}`));
@@ -116,7 +117,7 @@ for (const [code, text] of Object.entries(locales)) {
       part(parts.style, text.insideStyle, text.insideStyleText),
       part(parts.script, text.insideScript, text.insideScriptText),
       part(parts.content, text.insideContent, text.insideContentText),
-    ].join('\n        '),
+    ].join('\n          '),
     usageList: text.usage.map(([command, meaning]) => `<div><dt><code>${escape(command)}</code></dt><dd>${meaning}</dd></div>`).join('\n          '),
   });
   writeFileSync(`${DIST}${text.path}index.html`, page);

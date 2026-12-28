@@ -4,9 +4,14 @@ export function setUpHero(onTheme) {
   // The header has the color of the front page, and turns plain below it.
   // One pixel more than its height: links to a section stop where the two just touch.
   const header = document.getElementById('header');
-  new IntersectionObserver(([entry]) => header.classList.toggle('past-hero', !entry.isIntersecting), {
+  new IntersectionObserver(([entry]) => {
+    header.classList.toggle('past-hero', !entry.isIntersecting);
+  }, {
     rootMargin: `-${header.offsetHeight + 1}px 0px 0px`,
   }).observe(document.getElementById('hero'));
+
+  // No fade while the page opens at a section further down.
+  addEventListener('load', () => setTimeout(() => header.classList.add('fades'), 300));
 
   // A new page loads behind the old one and then fades in, so nothing blinks.
   const pages = document.getElementById('hero-pages');

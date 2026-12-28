@@ -47,6 +47,7 @@ export default {
 
   insideTitle: '檔案裡有什麼',
   insideLead: '上面的範例轉出來是 {total}，每一段都直接寫在 HTML 裡。',
+  insideAlt: '剪紙插圖：一張攤開的黃色紙上，立著流程圖、表格、程式碼和數學符號',
   insideMermaid: '圖表渲染器',
   insideMermaidText: '把 Mermaid 語法畫成圖。文件裡有圖表時才會放進來，沒有圖表的頁面只有 {small}。',
   insideStyle: '樣式',
@@ -59,6 +60,7 @@ export default {
 
   themesTitle: '做一款自己的主題',
   themesLead: '一個資料夾放一份 <code>style.css</code>，就是一個主題。只寫想改的部分，其餘沿用內建樣式。',
+  themesAlt: '剪紙插圖：版面相同的三張紙，分別換上航空信、花磚和夜市燈籠的外觀',
   themesCreate: '建立主題，然後用名稱套用',
   themesCss: '改 <code>style.css</code> 裡的變數',
   themesHtml: '想改 HTML，就放一個同名的範本檔，例如 <code>header.html</code>。<a href="https://github.com/doggy8088/mhtml#自訂主題">看完整說明</a>',
