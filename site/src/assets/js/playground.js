@@ -47,8 +47,8 @@ export function setUpPlayground(strings) {
   const actions = [$('full'), $('new-tab'), $('download')];
   const sample = markdown.defaultValue;
   const convert = createClient();
-  const inline = createInlinePreview($('frames'), $('hero-page').title);
-  const dialog = createDialogPreview($('dialog'), $('hero-page').title);
+  const inline = createInlinePreview($('frames'), strings.page);
+  const dialog = createDialogPreview($('dialog'), strings.page);
   let latest = null; // { key, result: Promise<page> } for the newest request
   let started = false;
   let loaded = false;

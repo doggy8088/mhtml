@@ -41,15 +41,15 @@ try {
 } catch (error) { console.warn('Color scheme preference unavailable:', error); }
 </script>
 <link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v={{version}}">
+<link rel="stylesheet" href="/assets/site.css?v={{build}}">
 <script type="application/ld+json">{{jsonld}}</script>
 <script type="application/json" id="strings">{{stringsJson}}</script>
-<script type="module" src="/assets/js/main.js?v={{version}}"></script>
+<script type="module" src="/assets/js/main.js?v={{build}}"></script>
 </head>
 <body>
 <a class="skip" href="#main">{{skip}}</a>
 
-<header class="site-header">
+<header class="site-header" id="header">
   <div class="wrap">
     <a class="brand" href="{{path}}"><img src="/favicon.svg" alt="" width="28" height="28">mhtml</a>
     <nav aria-label="{{navLabel}}">
@@ -68,7 +68,7 @@ try {
 </header>
 
 <main id="main">
-  <section class="hero" aria-labelledby="headline">
+  <section class="hero" id="hero" aria-labelledby="headline">
     <div class="wrap hero-text">
       <h1 id="headline">{{headline}}</h1>
       <div class="hero-side">
@@ -80,11 +80,11 @@ try {
     <div class="wrap stage">
       <pre class="source" tabindex="0" role="region" aria-label="{{heroSource}}"><code>{{heroMarkdown}}</code></pre>
       <div class="result">
-        <fieldset class="picker" id="picker" hidden>
-          <legend>{{heroPicker}}</legend>
+        <div class="picker" id="picker" role="radiogroup" aria-labelledby="picker-label" hidden>
+          <span id="picker-label">{{heroPicker}}</span>
           {{heroThemes}}
-        </fieldset>
-        <iframe id="hero-page" src="/demo/{{code}}-airmail.html" title="{{heroResult}}" sandbox="allow-scripts"></iframe>
+        </div>
+        <div class="sheet" id="hero-pages"><iframe class="shown" src="/demo/{{code}}-airmail.html" title="{{heroResult}}" sandbox="allow-scripts"></iframe></div>
       </div>
     </div>
   </section>
@@ -100,44 +100,45 @@ try {
             <select id="theme">{{themeOptions}}</select>
           </label>
           <label class="check"><input type="checkbox" id="toc">{{toc}}</label>
-          <span class="tools">
-            <button type="button" id="open-file">{{openFile}}</button>
-            <button type="button" id="restore">{{sample}}</button>
-            <button type="button" id="clear">{{clear}}</button>
-          </span>
+        </div>
+        <div class="pane-head input-head">
+          <label for="markdown">{{input}}</label>
+          <button type="button" class="plain" id="open-file">{{openFile}}</button>
+          <button type="button" class="plain" id="restore">{{sample}}</button>
+          <button type="button" class="plain" id="clear">{{clear}}</button>
           <input type="file" id="file" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" hidden>
         </div>
-        <div class="panes">
-          <div class="pane">
-            <div class="pane-head"><label for="markdown">{{input}}</label></div>
-            <textarea id="markdown" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="shortcut">
+        <textarea id="markdown" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="shortcut">
 {{sampleMarkdown}}</textarea>
-          </div>
-          <div class="pane">
-            <div class="pane-head">
-              <h3>{{output}}</h3>
-              <button type="button" class="button" id="full" disabled>{{fullPreview}}</button>
-              <button type="button" class="button quiet" id="new-tab" disabled>{{newTab}}</button>
-              <button type="button" class="button quiet" id="download" disabled>{{download}}</button>
-            </div>
-            <div class="frames" id="frames"></div>
-          </div>
+        <div class="pane-head output-head"><h3>{{output}}</h3></div>
+        <div class="actions">
+          <button type="button" class="button quiet" id="new-tab" disabled>{{newTab}}</button>
+          <button type="button" class="button quiet" id="download" disabled>{{download}}</button>
+          <button type="button" class="button" id="full" disabled>{{fullPreview}}</button>
         </div>
-        <p class="status" id="status" role="status"></p>
-        <p class="hint" id="shortcut">{{shortcut}}</p>
+        <div class="frames" id="frames"></div>
+        <div class="bench-foot">
+          <p class="status" id="status" role="status"></p>
+          <p class="hint" id="shortcut">{{shortcut}}</p>
+        </div>
       </div>
       <p class="hint">{{tryNote}}</p>
     </div>
   </section>
 
   <section class="inside" id="inside" aria-labelledby="inside-title">
-    <div class="wrap">
-      <h2 id="inside-title">{{insideTitle}}</h2>
-      <p class="intro">{{insideLeadSized}}</p>
-      <dl class="parts">
-        {{parts}}
-      </dl>
-      <p class="hint">{{insideImages}}</p>
+    <div class="wrap contents">
+      <div>
+        <h2 id="inside-title">{{insideTitle}}</h2>
+        <p class="intro">{{insideLeadSized}}</p>
+        <img class="picture" src="/assets/images/inside.webp?v={{build}}" alt="{{insideAlt}}" width="921" height="937" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <dl class="parts">
+          {{parts}}
+        </dl>
+        <p class="hint">{{insideImages}}</p>
+      </div>
     </div>
   </section>
 
@@ -147,23 +148,24 @@ try {
         <h2 id="themes-title">{{themesTitle}}</h2>
         <p class="intro">{{themesLead}}</p>
         <p class="step">{{themesCreate}}</p>
-        <pre class="code" tabindex="0"><code>mhtml --init-theme corp
-mhtml notes.md --theme corp</code></pre>
+        <div class="code"><pre tabindex="0"><code>mhtml --init-theme corp
+mhtml notes.md --theme corp</code></pre><button type="button" data-copy hidden>{{copy}}</button></div>
         <p class="step">{{themesCss}}</p>
-        <pre class="code" tabindex="0"><code>:root {
+        <div class="code"><pre tabindex="0"><code>:root {
   --mhtml-bg: #fffaf0;
   --mhtml-accent: #b3261e;
   --mhtml-font: Georgia, serif;
-}</code></pre>
+}</code></pre><button type="button" data-copy hidden>{{copy}}</button></div>
         <p>{{themesHtml}}</p>
       </div>
       <div>
+        <img class="picture" src="/assets/images/themes.webp?v={{build}}" alt="{{themesAlt}}" width="1100" height="736" loading="lazy" decoding="async">
         <h2>{{defaultTitle}}</h2>
         <p class="intro">{{defaultLead}}</p>
         <p class="step">{{defaultInit}}</p>
-        <pre class="code" tabindex="0"><code>mhtml --init-config</code></pre>
+        <div class="code"><pre tabindex="0"><code>mhtml --init-config</code></pre><button type="button" data-copy hidden>{{copy}}</button></div>
         <p class="step">{{defaultEdit}}</p>
-        <pre class="code" tabindex="0"><code>theme = "night-market"</code></pre>
+        <div class="code"><pre tabindex="0"><code>theme = "night-market"</code></pre><button type="button" data-copy hidden>{{copy}}</button></div>
         <p>{{defaultNote}}</p>
       </div>
     </div>
@@ -175,11 +177,11 @@ mhtml notes.md --theme corp</code></pre>
         <h2 id="install-title">{{installTitle}}</h2>
         <dl class="ways">
           <dt>{{installNpm}}</dt>
-          <dd class="command"><code>npm install -g mhtml-cli</code><button type="button" data-copy hidden>{{copy}}</button></dd>
+          <dd class="code"><pre tabindex="0"><code>npm install -g mhtml-cli</code></pre><button type="button" data-copy hidden>{{copy}}</button></dd>
           <dt>{{installNpx}}</dt>
-          <dd class="command"><code>npx mhtml-cli README.md</code><button type="button" data-copy hidden>{{copy}}</button></dd>
+          <dd class="code"><pre tabindex="0"><code>npx mhtml-cli README.md</code></pre><button type="button" data-copy hidden>{{copy}}</button></dd>
           <dt>{{installCargo}}</dt>
-          <dd class="command"><code>cargo install mhtml</code><button type="button" data-copy hidden>{{copy}}</button></dd>
+          <dd class="code"><pre tabindex="0"><code>cargo install mhtml</code></pre><button type="button" data-copy hidden>{{copy}}</button></dd>
           <dt>{{installBinary}}</dt>
           <dd>{{installBinaryText}}</dd>
         </dl>

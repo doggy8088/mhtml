@@ -25,6 +25,19 @@ for (const [file, text] of Object.entries(pages)) {
     }
   });
 
+  test(`${file}: pictures have a description and their real size`, () => {
+    const pictures = [...html.matchAll(/<img class="picture"[^>]*>/g)].map(([tag]) => tag);
+    assert.equal(pictures.length, 2);
+    for (const picture of pictures) {
+      const [src, alt, width, height] = ['src', 'alt', 'width', 'height'].map((name) => attributes(picture, name)[0]);
+      assert.ok(alt.length > 10, src);
+      // A WebP with transparency keeps its size, minus one, in two 24-bit numbers.
+      const webp = readFileSync(DIST + src.replace(/\?.*/, ''));
+      assert.equal(webp.toString('latin1', 12, 16), 'VP8X', src);
+      assert.deepEqual([webp.readUIntLE(24, 3) + 1, webp.readUIntLE(27, 3) + 1], [Number(width), Number(height)], src);
+    }
+  });
+
   test(`${file}: loads nothing from other sites`, () => {
     const loaded = [...html.matchAll(/<(?:script|img|iframe)[^>]*\ssrc="([^"]*)"|<link rel="(?:stylesheet|preload|icon|manifest)"[^>]*href="([^"]*)"/g)];
     assert.ok(loaded.length > 5);
@@ -62,6 +75,15 @@ test('both languages have the same script texts, with the same blanks', () => {
 
 test('there is a demo page for every theme and language', () => {
   for (const theme of THEMES) for (const code of ['zh-TW', 'en']) assert.match(read(`demo/${code}-${theme}.html`), new RegExp(`data-theme="${theme}"`));
+});
+
+test('scripts, styles and the converter share one address key, so versions never mix', () => {
+  const files = ['index.html', 'en/index.html', ...readdirSync(`${DIST}/assets/js`).map((name) => `assets/js/${name}`)];
+  const all = files.map(read).join('\n');
+  const keys = [...all.matchAll(/(?:\.js|\.css|\.wasm)\?v=(\w*)/g)].map((match) => match[1]);
+  assert.match(keys[0], /^[0-9a-f]{10}$/);
+  assert.equal(new Set(keys).size, 1);
+  assert.doesNotMatch(all, /(?:from |URL\()'[^']+\.(?:js|wasm)'/);
 });
 
 test('download names are safe', () => {

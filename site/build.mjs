@@ -1,7 +1,8 @@
 // Builds the website into site/dist. `make site` compiles what this needs first:
 // the mhtml command (demo pages) and the WebAssembly module (the "try it" part).
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import en from './locales/en.mjs';
 import zh from './locales/zh-TW.mjs';
 import { DIST, MHTML, ORIGIN, ROOT, SITE, THEMES, WASM } from './paths.mjs';
@@ -31,6 +32,18 @@ function mhtml(file, theme) {
   return execFileSync(MHTML, [file, '-', '--no-config', '--theme', theme], { encoding: 'utf8', maxBuffer: 1 << 26 });
 }
 
+/** Markdown with its marks set apart from the words, for reading next to the result. */
+function highlight(markdown) {
+  let fenced = false;
+  return escape(markdown).split('\n').map((line) => {
+    const fence = line.startsWith('```');
+    if (fence) fenced = !fenced;
+    if (fenced && !fence) return line;
+    const marked = line.replace(/^(?:#+|&gt;)(?= )|\*\*|`+|\||-{3,}/g, '<i>$&</i>');
+    return line.startsWith('#') ? `<b>${marked}</b>` : marked;
+  }).join('\n');
+}
+
 /** How many bytes each part of a generated page takes. */
 function anatomy(html) {
   const parts = { style: 0, script: 0, mermaid: 0 };
@@ -48,6 +61,18 @@ cpSync(`${SITE}/static`, DIST, { recursive: true });
 cpSync(`${SITE}/src/assets`, `${DIST}/assets`, { recursive: true });
 cpSync(WASM, `${DIST}/assets/mhtml.wasm`);
 
+// Browsers keep assets for a while. Their addresses change with their content, so
+// that a new page never runs with old scripts or styles.
+const js = `${DIST}/assets/js`;
+const scripts = readdirSync(js).map((name) => `${js}/${name}`);
+const hash = createHash('sha256');
+const images = readdirSync(`${DIST}/assets/images`).map((name) => `${DIST}/assets/images/${name}`);
+for (const file of [...scripts, ...images, `${DIST}/assets/site.css`, WASM]) hash.update(readFileSync(file));
+const build = hash.digest('hex').slice(0, 10);
+for (const file of scripts) {
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/'\.{1,2}\/[\w-]+\.(?:js|wasm)(?=')/g, `$&?v=${build}`));
+}
+
 const template = readFileSync(`${SITE}/src/index.html`, 'utf8');
 for (const [code, text] of Object.entries(locales)) {
   for (const theme of THEMES) {
@@ -60,7 +85,7 @@ for (const [code, text] of Object.entries(locales)) {
   const page = render(template, {
     ...text,
     code,
-    version,
+    build,
     origin: ORIGIN,
     year: new Date().getFullYear(),
     stringsJson: json(text.strings),
@@ -81,7 +106,7 @@ for (const [code, text] of Object.entries(locales)) {
       downloadUrl: 'https://github.com/doggy8088/mhtml/releases/latest',
       author: { '@type': 'Person', name: 'Will 保哥', url: 'https://github.com/doggy8088', sameAs: ['https://github.com/doggy8088'] },
     }),
-    heroMarkdown: escape(readFileSync(`${SITE}/content/release.${code}.md`, 'utf8').replace(/^---[\s\S]*?---\s*/, '')).replace(/^#.*$/gm, '<b>$&</b>'),
+    heroMarkdown: highlight(readFileSync(`${SITE}/content/release.${code}.md`, 'utf8').replace(/^---[\s\S]*?---\s*/, '')),
     sampleMarkdown: escape(readFileSync(`${SITE}/content/sample.${code}.md`, 'utf8')),
     heroThemes: THEMES.filter((theme) => theme !== 'auto').map((theme) =>
       `<label><input type="radio" name="hero-theme" value="${theme}"${theme === 'airmail' ? ' checked' : ''}><i class="swatch ${theme}"></i>${theme}</label>`).join('\n          '),
@@ -92,7 +117,7 @@ for (const [code, text] of Object.entries(locales)) {
       part(parts.style, text.insideStyle, text.insideStyleText),
       part(parts.script, text.insideScript, text.insideScriptText),
       part(parts.content, text.insideContent, text.insideContentText),
-    ].join('\n        '),
+    ].join('\n          '),
     usageList: text.usage.map(([command, meaning]) => `<div><dt><code>${escape(command)}</code></dt><dd>${meaning}</dd></div>`).join('\n          '),
   });
   writeFileSync(`${DIST}${text.path}index.html`, page);

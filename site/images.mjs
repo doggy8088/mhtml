@@ -36,12 +36,13 @@ for (const [code, text] of Object.entries({ 'zh-TW': zh, en })) {
 <style>
   :root { color-scheme: light }
   body { width: 1200px; height: 630px; overflow: hidden; background: #ffe14d; color: #1b1742 }
-  .text { position: absolute; left: 56px; top: 56px; width: 520px }
-  .name { display: flex; align-items: center; gap: 14px; font: 800 34px/1 var(--sans) }
+  .text { position: absolute; left: 56px; top: 56px; width: 540px }
+  .name { display: flex; align-items: center; gap: 14px; font: 750 34px/1 var(--sans) }
   .name img { width: 46px; border-radius: 8px; box-shadow: 0 0 0 2px #1b1742 }
-  h1 { margin-top: 110px; font-size: 60px; line-height: 1.15; letter-spacing: -.03em }
+  h1 { margin-top: 110px; font-size: 54px }
+  h1:lang(zh) { font-size: 56px }
   code { position: absolute; left: 56px; bottom: 56px; padding: 14px 22px; border-radius: 8px; background: #1b1742; color: #fff; font-size: 24px }
-  iframe { position: absolute; left: 610px; top: 56px; width: 760px; height: 800px; border: 0; border-radius: 14px; box-shadow: 0 0 0 3px #1b1742 }
+  iframe { position: absolute; left: 610px; top: 56px; width: 760px; height: 800px; border: 0; border-radius: 14px; box-shadow: var(--raised) }
 </style>
 <div class="text"><div class="name"><img src="file://${out}/favicon.svg">mhtml</div><h1>${text.headline}</h1></div>
 <code>npx mhtml-cli README.md</code>
