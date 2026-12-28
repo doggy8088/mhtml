@@ -195,6 +195,204 @@ fn themes_switch_palettes() {
     assert!(auto.contains("data-theme=\"auto\"") && auto.contains("prefers-color-scheme: dark"));
 }
 
+/// The page without its stylesheets (and the line breaks after them).
+fn without_css(html: &str) -> String {
+    let mut out = String::new();
+    let mut rest = html;
+    while let Some((before, style)) = rest.split_once("<style") {
+        out.push_str(before);
+        rest = style.split_once("</style>\n").unwrap().1;
+    }
+    out + rest
+}
+
+#[test]
+fn light_and_dark_differ_only_in_css() {
+    let run = |theme: &str| {
+        let res = bin()
+            .args(["--no-config", "--toc", "--theme", theme])
+            .args([
+                concat!(env!("CARGO_MANIFEST_DIR"), "/examples/example.md"),
+                "-",
+            ])
+            .output()
+            .unwrap();
+        assert!(res.status.success(), "{}", stderr(&res));
+        stdout(&res)
+    };
+    let (light, dark, auto) = (run("light"), run("dark"), run("auto"));
+    assert_ne!(light, dark);
+    let name = |theme: &str| format!("data-theme=\"{theme}\"");
+    let expected = without_css(&light);
+    assert!(expected.contains("<table>") && expected.contains(&name("light")));
+    for (theme, html) in [("dark", dark), ("auto", auto)] {
+        let html = without_css(&html).replacen(&name(theme), &name("light"), 1);
+        assert!(html == expected, "{theme} has different HTML");
+    }
+}
+
+#[test]
+fn decorated_themes_come_in_one_self_contained_page() {
+    let dir = Scratch::new("decorated");
+    let md = dir.file(
+        "a.md",
+        "---\nauthor: A & B\ndate: 2026-12-28\n---\n# Hi\n\n```rust\nfn main() {}\n```\n",
+    );
+    for (theme, scheme) in [
+        ("airmail", "light"),
+        ("majolica", "light"),
+        ("night-market", "dark"),
+    ] {
+        let res = bin()
+            .args(["--no-config", "--theme", theme])
+            .arg(&md)
+            .arg("-")
+            .output()
+            .unwrap();
+        assert!(res.status.success(), "{}", stderr(&res));
+        let html = stdout(&res);
+        assert!(html.contains(&format!("data-theme=\"{theme}\"")));
+        // The base palette fits the ground of the theme, code colors included.
+        let palette = html.split("</style>").next().unwrap();
+        assert!(palette.contains(&format!("color-scheme: {scheme};")));
+        assert!(html.contains("data:image/svg+xml,"));
+        for outside in ["<link", "<img", "src=", "@import"] {
+            assert!(!html.contains(outside), "{theme} has {outside}");
+        }
+        let sender = "<span>A &amp; B</span><span>2026-12-28</span>";
+        assert_eq!(html.contains(sender), theme == "airmail");
+    }
+}
+
+#[test]
+fn a_custom_theme_folder_overrides_css_and_templates_by_file_name() {
+    let dir = Scratch::new("customtheme");
+    let md = dir.file(
+        "a.md",
+        "---\nauthor: Will\n---\n# Hi\n\n> q\n\n```rust\nfn a() {}\n```\n",
+    );
+    fs::create_dir_all(dir.path().join("corp/elements")).unwrap();
+    dir.file("corp/style.css", ":root { --mhtml-accent: teal; }\n");
+    dir.file("corp/README.md", "ignored");
+    dir.file("corp/._style.css", "ignored");
+    let run = |args: &[&str]| {
+        bin()
+            .current_dir(dir.path())
+            .args(args)
+            .arg(&md)
+            .arg("-")
+            .output()
+            .unwrap()
+    };
+    let html = |args: &[&str]| {
+        let res = run(args);
+        assert!(res.status.success(), "{}", stderr(&res));
+        stdout(&res)
+    };
+
+    // One stylesheet is enough: built-in HTML, light colors, no OS switching.
+    let css_only = html(&["--no-config", "--theme", "./corp", "--accent", "red"]);
+    let light = html(&["--no-config", "--theme", "light", "--accent", "red"]);
+    assert_eq!(
+        without_css(&css_only),
+        without_css(&light).replacen("data-theme=\"light\"", "data-theme=\"corp\"", 1)
+    );
+    assert!(!css_only.contains("prefers-color-scheme: dark"));
+    let at = |needle: &str| {
+        css_only
+            .find(needle)
+            .unwrap_or_else(|| panic!("no {needle}"))
+    };
+    assert!(at("id=\"mhtml-enhance\"") < at("--mhtml-accent: teal"));
+    assert!(at("--mhtml-accent: teal") < at("--mhtml-accent: red"));
+
+    // Files with a built-in name replace that template.
+    dir.file(
+        "corp/header.html",
+        "<header>{{title}} / {{author}}</header>\n",
+    );
+    dir.file(
+        "corp/elements/quote.html",
+        "<section class=\"q\">{{content}}</section>\n",
+    );
+    dir.file("config.toml", "theme = \"./corp\"\n");
+    let full = html(&["--config", "config.toml", "--no-default-style"]);
+    assert!(
+        full.contains("<body>\n<header>Hi / Will</header>\n<main"),
+        "{full}"
+    );
+    assert!(full.contains("<section class=\"q\">\n<p>q</p>"), "{full}");
+    assert!(
+        full.contains("teal") && !full.contains("mhtml-base"),
+        "{full}"
+    );
+    assert!(!html(&["--config", "config.toml", "--content-only"]).contains("<header>"));
+
+    // Mistakes stop the run and say where they are.
+    dir.file("corp/elements/quote.html", "<b>{{contents}}</b>");
+    let res = run(&["--no-config", "--theme", "./corp"]);
+    assert_eq!(res.status.code(), Some(1));
+    assert!(stdout(&res).is_empty());
+    let err = stderr(&res);
+    assert!(
+        err.contains("elements/quote.html") && err.contains("{{contents}}"),
+        "{err}"
+    );
+    let err = stderr(&run(&["--no-config", "--theme", "nope-not-here"]));
+    assert!(err.contains("unknown theme \"nope-not-here\""), "{err}");
+    let err = stderr(&run(&["--no-config", "--theme", "./corp/style.css"]));
+    assert!(err.contains("--css"), "{err}");
+}
+
+// The Windows config folder comes from the Known Folder API, not $APPDATA.
+#[cfg(unix)]
+#[test]
+fn init_theme_creates_a_theme_that_works_by_name() {
+    let dir = Scratch::new("inittheme");
+    let md = dir.file(
+        "a.md",
+        "# Hi\n\n- a\n- b\n\n> [!NOTE]\n> n\n\n| a |\n| - |\n| b |\n",
+    );
+    let run = |args: &[&str]| {
+        bin()
+            .args(args)
+            .env("HOME", dir.path())
+            .env("XDG_CONFIG_HOME", dir.path().join("xdg"))
+            .output()
+            .unwrap()
+    };
+
+    let first = run(&["--init-theme", "corp"]);
+    assert!(first.status.success(), "{}", stderr(&first));
+    let created = stdout(&first);
+    let css = PathBuf::from(created.trim().strip_prefix("Created ").unwrap());
+    assert!(css.starts_with(dir.path()), "{created}");
+    assert!(css.ends_with("mhtml/themes/corp/style.css"), "{created}");
+    assert!(stderr(&run(&["--init-theme", "corp"])).contains("already exists"));
+
+    // --full adds the templates and keeps the edited stylesheet.
+    fs::write(&css, "body { color: teal }").unwrap();
+    let full = run(&["--init-theme", "corp", "--full"]);
+    assert_eq!(stdout(&full).lines().count(), 11, "{}", stdout(&full));
+    assert_eq!(fs::read_to_string(&css).unwrap(), "body { color: teal }");
+
+    // Untouched copies give the built-in page.
+    let page = |theme: &str| {
+        let res = run(&["--theme", theme, md.to_str().unwrap(), "-"]);
+        assert!(res.status.success(), "{}", stderr(&res));
+        stdout(&res)
+    };
+    let corp = page("corp");
+    assert!(corp.contains("color: teal") && corp.contains("data-theme=\"corp\""));
+    assert_eq!(
+        without_css(&corp).replacen("\"corp\"", "\"light\"", 1),
+        without_css(&page("light"))
+    );
+
+    assert!(stderr(&run(&["--init-theme", "dark"])).contains("built-in"));
+    assert_eq!(run(&["--full", "a.md"]).status.code(), Some(2));
+}
+
 #[test]
 fn custom_css_files_and_urls_come_after_the_default_style() {
     let dir = Scratch::new("css");

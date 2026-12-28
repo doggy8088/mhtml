@@ -1,0 +1,211 @@
+/* airmail: the page is an airmail envelope. A striped edge runs around the whole
+ * document; the cover carries the sender (author and date from the front matter),
+ * an airmail label and a cancelled stamp with a Taiwan blue magpie.
+ *
+ * Pictures are SVG in data: URLs, so the page needs no other file. In them "#" is
+ * written %23, and a backslash at the end of a line continues the string.
+ */
+:root {
+  color-scheme: light;
+  --mhtml-bg: #edf4f8;
+  --mhtml-fg: #1b2a41;
+  --mhtml-muted: #4c5d75;
+  --mhtml-border: #bccddb;
+  --mhtml-accent: #1c4f9c;
+  --mhtml-code-bg: #fbfdfe;
+  --mhtml-code-fg: #1b2a41;
+  --mhtml-inline-code-bg: #dde8f0;
+  --mhtml-quote-border: #c42032;
+  --mhtml-table-stripe: #e4edf3;
+  --mhtml-mark: #ffe99a;
+  --mhtml-note: #1c4f9c;
+  --mhtml-tip: #1b6e4b;
+  --mhtml-important: #c42032;
+  --mhtml-warning: #865400;
+  --mhtml-caution: #b3172b;
+  --mhtml-radius: 3px;
+  --mhtml-font: "Avenir Next", "Segoe UI", "Noto Sans TC", "PingFang TC",
+    "Microsoft JhengHei", system-ui, sans-serif;
+
+  --air-type: "American Typewriter", "Rockwell Nova", Rockwell, "Roboto Slab", "Noto Sans TC",
+    "PingFang TC", "Microsoft JhengHei", serif;
+  --air-red: #c42032;
+  --air-edge: 14px;
+  --air-label: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 176 58'>\
+<rect x='1' y='1' width='174' height='56' rx='3' fill='%231c4f9c'/>\
+<rect x='5' y='5' width='166' height='48' rx='1' fill='none' stroke='%23fff' stroke-width='1.2'/>\
+<path fill='%23fff' d='M14 31 28 28 24 17 28 16 38 26 49 24C53 23 54 28 50 29L40 32 34 45 30 45 31 34 17 36Z'/>\
+<g fill='%23fff' font-family='Avenir Next,Segoe UI,Helvetica,Arial,sans-serif' font-style='italic'>\
+<text x='62' y='28' font-size='17' font-weight='700' textLength='98' lengthAdjust='spacingAndGlyphs'>PAR AVION</text>\
+<text x='62' y='44' font-size='11' font-weight='500' textLength='98' lengthAdjust='spacingAndGlyphs'>BY AIR MAIL</text>\
+</g></svg>");
+  --air-stamp: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 172'>\
+<defs>\
+<linearGradient id='sky' x2='0' y2='1'><stop stop-color='%23a9d3e6'/><stop offset='.62' stop-color='%23f7e3b4'/><stop offset='1' stop-color='%23f3c98b'/></linearGradient>\
+<clipPath id='pic'><rect x='128' y='18' width='100' height='127'/></clipPath>\
+</defs>\
+<g transform='rotate(2.5 178 82)'>\
+<rect x='124' y='16' width='108' height='135' fill='%231b2a41' opacity='.16' transform='translate(2 4)'/>\
+<rect x='124' y='14' width='108' height='135' fill='%23fff' stroke='%23fff' stroke-width='6.4' stroke-linecap='round' stroke-dasharray='0 9'/>\
+<g clip-path='url(%23pic)'>\
+<rect x='128' y='18' width='100' height='127' fill='url(%23sky)'/>\
+<circle cx='203' cy='47' r='12' fill='%23fff6d8'/>\
+<path d='M120 104 146 74 158 86 178 60 196 84 208 74 236 106V150H120Z' fill='%237fa9bf'/>\
+<path d='M178 60 171 69 177 72 181 68 187 73Z' fill='%23f4fbff'/>\
+<path d='M120 122 150 98 176 114 204 96 236 120V150H120Z' fill='%234d8273'/>\
+<path d='M124 128C146 118 170 121 232 105' fill='none' stroke='%235b3a29' stroke-width='5' stroke-linecap='round'/>\
+<path d='M206 111C212 100 221 97 229 98 227 107 218 113 206 111Z' fill='%23276749'/>\
+<path d='M140 123C138 133 131 138 124 138 126 129 131 124 140 123Z' fill='%23276749'/>\
+<path d='M181 93C194 104 206 124 211 148L203 149C196 128 185 112 172 103Z' fill='%23173f86'/>\
+<path d='M176 98C188 109 196 126 198 146L191 147C187 130 180 116 169 106Z' fill='%232f6bc4'/>\
+<path d='M211 148 203 149 201 142 209 140Z' fill='%23fff'/>\
+<path d='M198 146 191 147 189 140 197 139Z' fill='%23fff'/>\
+<path d='M150 58C162 54 178 66 184 84 188 98 183 110 172 110 157 110 147 94 146 76Z' fill='%233a78d1'/>\
+<path d='M146 78C148 95 158 109 172 110 164 104 155 92 153 78Z' fill='%23a8c8f0'/>\
+<path d='M160 72C173 74 186 90 190 110 176 107 162 96 158 82Z' fill='%23173f86'/>\
+<path d='M163 82C172 86 180 95 184 105M162 89C169 93 175 98 179 104' fill='none' stroke='%237fa9e6' stroke-width='1.4' stroke-linecap='round'/>\
+<path d='M139 52C138 41 148 35 156 39 165 43 166 55 164 66 160 74 150 80 146 80 143 72 140 62 139 52Z' fill='%23141a26'/>\
+<path d='M141 47C134 46 128 49 124 54 131 56 138 56 142 54Z' fill='%23d62839'/>\
+<circle cx='149' cy='48' r='3' fill='%23ffd447'/><circle cx='148.6' cy='48' r='1.4' fill='%23141a26'/>\
+<path d='M164 109 162 120M172 109 172 119' stroke='%23d62839' stroke-width='2.6' stroke-linecap='round'/>\
+</g>\
+<text x='220' y='36' text-anchor='end' font-family='American Typewriter,Rockwell,Georgia,serif' font-size='17' font-weight='700' fill='%23c42032'>15</text>\
+</g>\
+<g fill='none' stroke='%231b2a41' stroke-width='2' opacity='.62'>\
+<circle cx='104' cy='92' r='37'/><circle cx='104' cy='92' r='26' stroke-width='1.3'/>\
+<path d='M141 74q10-7 20 0t20 0 20 0 20 0 20 0M143 86q10-7 20 0t20 0 20 0 20 0 20 0M143 98q10-7 20 0t20 0 20 0 20 0 20 0M141 110q10-7 20 0t20 0 20 0 20 0 20 0'/>\
+<circle cx='104' cy='92' r='31.5' stroke-width='5' stroke-dasharray='1.6 4.998'/>\
+</g>\
+<path fill='%231b2a41' opacity='.62' d='M87 96 99 93 95 82 99 81 108 90 118 87C122 86 123 91 119 92L109 95 104 107 100 107 101 98 89 100Z'/>\
+</svg>");
+  --air-plane: url("data:image/svg+xml,\
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'>\
+<path d='M4 23 18 20 13 6 18 5 29 17 41 14C47 13 48 20 42 21L31 25 24 38 19 38 21 27 7 29Z'/>\
+</svg>");
+}
+
+/* ---- Envelope ---------------------------------------------------------- */
+
+@media screen {
+  body {
+    min-height: 100vh;
+    border: var(--air-edge) solid var(--mhtml-accent);
+    border-image: repeating-linear-gradient(
+      -45deg,
+      var(--air-red) 0 16px,
+      var(--mhtml-code-bg) 16px 32px,
+      var(--mhtml-accent) 32px 48px,
+      var(--mhtml-code-bg) 48px 64px
+    ) 14;
+  }
+}
+
+.air-cover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.9rem 1.5rem;
+  max-width: var(--mhtml-max-width);
+  min-height: 164px;
+  margin: 0 auto;
+  padding: 1.4rem 1.25rem 0;
+}
+.air-cover::before {
+  content: "";
+  width: 148px;
+  height: 49px;
+  background: var(--air-label) 0 0 / contain no-repeat;
+  rotate: -1.5deg;
+}
+.air-cover::after {
+  content: "";
+  flex: none;
+  width: 218px;
+  height: 150px;
+  margin: -0.4rem -0.4rem 0 auto;
+  background: var(--air-stamp) 100% 0 / contain no-repeat;
+}
+.air-from {
+  margin: 0.15rem 0 0;
+  color: var(--mhtml-muted);
+  font-family: var(--air-type);
+  font-size: 0.9em;
+  line-height: 1.6;
+}
+.air-from span { display: block; }
+.air-from span:empty { display: none; }
+
+/* The cover lines up with the column below it. */
+body:has(.doc-wide) .air-cover { max-width: max(var(--mhtml-max-width), var(--mhtml-wide-width)); }
+@media (min-width: 75rem) {
+  body:has(.mhtml-layout) .air-cover {
+    max-width: calc(var(--mhtml-max-width) + 21.75rem);
+    padding-inline: 1.5rem;
+  }
+  body:has(.mhtml-layout.is-wide) .air-cover {
+    max-width: calc(max(var(--mhtml-max-width), var(--mhtml-wide-width)) + 21.75rem);
+  }
+}
+
+/* ---- Letter ------------------------------------------------------------ */
+
+.air-cover + .markdown-body,
+.mhtml-layout > .markdown-body { padding-top: 0.75rem; }
+
+.markdown-body :is(h1, h2, h3, h4) { font-family: var(--air-type); }
+
+/* The title sits on a ruled line, like an address. */
+.markdown-body > h1:first-child,
+.markdown-body > h1.doc-title {
+  padding-bottom: 0.3em;
+  font-weight: 700;
+  background: none;
+  border-bottom: 2px solid var(--mhtml-fg);
+}
+.markdown-body h2 {
+  color: var(--mhtml-accent);
+  border-bottom: 1px dashed color-mix(in srgb, var(--mhtml-accent) 45%, transparent);
+}
+.markdown-body h3 { border-left-color: var(--air-red); }
+
+/* Code in the inks of the theme; the built-in light palette is too pale on this ground. */
+.hl-comment { color: #5b6b82; }
+.hl-keyword, .hl-storage, .hl-storage.hl-type, .hl-keyword.hl-operator, .hl-support.hl-constant { color: #b3172b; }
+.hl-constant, .hl-constant.hl-language, .hl-constant.hl-numeric, .hl-variable, .hl-support.hl-type,
+.hl-support.hl-class, .hl-support.hl-function, .hl-support.hl-type.hl-property-name,
+.hl-support.hl-constant.hl-property-value, .hl-keyword.hl-other.hl-special-method.hl-ruby.hl-gem { color: #0a6787; }
+.hl-entity.hl-name.hl-tag, .hl-meta.hl-selector, .hl-meta.hl-selector .hl-entity,
+.hl-meta.hl-selector .hl-entity .hl-punctuation, .hl-entity.hl-name.hl-tag.hl-css,
+.hl-keyword.hl-control.hl-html.hl-sass, .hl-string.hl-regexp, .hl-string.hl-regexp .hl-constant.hl-character,
+.hl-string.hl-regexp .hl-punctuation { color: #22703a; }
+.hl-variable.hl-language, .hl-entity.hl-name.hl-exception, .hl-markup.hl-changed { color: #a34a00; }
+
+/* A flight path. */
+hr {
+  height: 26px;
+  background: var(--mhtml-accent);
+  mask:
+    var(--air-plane) 50% 50% / 30px 25px no-repeat,
+    repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 13px) 0 50% / calc(50% - 26px) 2px no-repeat,
+    repeating-linear-gradient(270deg, #000 0 7px, transparent 7px 13px) 100% 50% / calc(50% - 26px) 2px no-repeat;
+}
+
+@media (max-width: 600px) {
+  :root { --air-edge: 9px; }
+  .air-cover { min-height: 0; gap: 0.5rem; padding: 0.9rem 1rem 0; }
+  .air-cover::before { width: 112px; height: 37px; }
+  .air-cover::after { width: 145px; height: 100px; }
+  .air-from { order: 1; width: 100%; margin: 0; }
+}
+
+@media (forced-colors: active) {
+  body { border-image: none; }
+  hr { height: 1px; mask: none; background: CanvasText; }
+}
+
+@media print {
+  .air-cover { max-width: none; min-height: 0; padding: 0; print-color-adjust: exact; }
+  .air-cover::after { margin-right: 0; }
+}

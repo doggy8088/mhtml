@@ -8,7 +8,7 @@
 //!
 //! let options = Options::default()
 //!     .with_title("Release notes")
-//!     .with_theme(Theme::Dark)
+//!     .with_theme(Theme::dark())
 //!     .with_css(CssSource::Inline {
 //!         name: "mine.css".into(),
 //!         css: "h1 { letter-spacing: -0.02em }".into(),
@@ -42,12 +42,14 @@
 //! ```
 
 pub mod document;
+mod elements;
 pub mod enhance;
 pub mod highlight;
 pub mod page;
 pub mod render;
 pub mod sanitize;
 pub mod style;
+mod template;
 pub mod theme;
 
 #[cfg(feature = "cli")]
@@ -61,4 +63,4 @@ pub use document::{Document, Options, to_html};
 pub use page::Page;
 pub use render::{RenderOptions, Rendered, Warning};
 pub use style::CssSource;
-pub use theme::Theme;
+pub use theme::{Theme, ThemeError};

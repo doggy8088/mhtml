@@ -3,8 +3,13 @@
 .DEFAULT_GOAL := help
 # Chrome/Chromium used by `make screenshots` (override for other systems)
 CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+# Every theme folder is a built-in theme, except the shared templates in default/;
+# auto has no folder of its own (it is light and dark together).
+BUILTIN_THEMES := auto $(filter-out default,$(sort $(patsubst assets/themes/%/style.css,%,$(wildcard assets/themes/*/style.css))))
+# Themes `make screenshots` takes a picture of
+SHOTS ?= $(filter-out auto,$(BUILTIN_THEMES))
 
-.PHONY: help build release run preview example screenshots test test-rust test-npm fmt fmt-check lint check \
+.PHONY: help build release run preview example themes themes-builtin themes-custom screenshots test test-rust test-npm fmt fmt-check lint check \
         install uninstall npm-pack bump version version-check tag clean
 
 CARGO ?= cargo
@@ -35,9 +40,34 @@ example: ## Render examples/example.md to target/example.html
 	@mkdir -p target
 	$(CARGO) run -q -- --no-config examples/example.md target/example.html --toc
 
-screenshots: release ## Regenerate docs/screenshot-{light,dark}.png (needs Chrome; set CHROME=...)
+themes: ## List every theme you can pass to --theme, with example commands
+	@echo "Built-in themes:"
+	@printf '  %s\n' $(BUILTIN_THEMES)
+	@echo "Custom themes:"
+	@names="$$($(MAKE) -s --no-print-directory themes-custom)" || exit 1; \
+	[ -z "$$names" ] || echo "$$names" | sed 's/^/  /'
+	@echo "Examples (after 'make install', 'mhtml' does the same as 'cargo run -q --'):"
+	@echo "  cargo run -q -- examples/example.md --theme airmail                       # preview in the browser"
+	@echo "  cargo run -q -- examples/example.md --theme night-market --toc            # with a table of contents"
+	@echo "  cargo run -q -- examples/screenshot.md target/tiles.html --theme majolica # write a file"
+	@echo "  cargo run -q -- --init-theme corp                                         # create your own theme"
+	@echo "  cargo run -q -- examples/example.md --theme corp                          # and use it"
+
+themes-builtin: ## List the built-in themes, one name per line
+	@printf '%s\n' $(BUILTIN_THEMES)
+
+themes-custom: ## List your own themes (created with mhtml --init-theme)
+	@config="$$($(CARGO) run -q -- --print-config-path)" || exit 1; \
+	dir="$$(dirname "$$config")/themes"; found=; \
+	for theme in "$$dir"/*/; do \
+		[ -d "$$theme" ] || continue; \
+		found=1; basename "$$theme"; \
+	done; \
+	[ -n "$$found" ] || echo "(none in $$dir)" >&2
+
+screenshots: release ## Regenerate docs/screenshot-*.png (needs Chrome; set CHROME=..., SHOTS="light dark")
 	@mkdir -p target/shots
-	@for t in light dark; do \
+	@for t in $(SHOTS); do \
 		./target/release/mhtml --no-config examples/screenshot.md target/shots/$$t.html --theme $$t --lang zh-TW && \
 		"$(CHROME)" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
 			--window-size=860,665 --screenshot=docs/screenshot-$$t.png "file://$(CURDIR)/target/shots/$$t.html"; \

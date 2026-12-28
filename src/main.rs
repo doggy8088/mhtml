@@ -31,6 +31,13 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
+    if let Some(name) = &cli.init_theme {
+        for path in config::init_theme(name, cli.full)? {
+            println!("Created {}", path.display());
+        }
+        return Ok(());
+    }
+
     // No INPUT: take the Markdown from a pipe. A terminal has nothing to read.
     if cli.input.is_none() && io::stdin().is_terminal() {
         missing_input();
@@ -91,7 +98,7 @@ fn main() -> Result<()> {
             // The file name is the last resort, after front matter and headings.
             fallback_title: Some(default_title(input)),
             lang: settings.lang.clone(),
-            theme: settings.theme,
+            theme: settings.theme.clone(),
             base,
             default_style: settings.default_style,
             enhance: settings.enhance,

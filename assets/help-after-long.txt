@@ -6,6 +6,9 @@ EXAMPLES
     $ mhtml README.md README.html --open                # write the file, then open it
   Themes and look
     $ mhtml a.md a.html --theme light                   # light | dark | auto (default: follow OS)
+    $ mhtml a.md a.html --theme airmail                 # or majolica, night-market (see THEMES)
+    $ mhtml --init-theme corp                           # create a custom theme (see THEMES)
+    $ mhtml a.md a.html --theme corp                    # use it by name, or by path: ./corp
     $ mhtml a.md a.html --accent #e11d48 --width 70ch   # accent color, content column width
     $ mhtml a.md a.html --font-size 18px --font Georgia,serif
     $ mhtml a.md a.html --css brand.css                 # your CSS, applied after the built-in one
@@ -43,11 +46,48 @@ STYLING HOOKS (put these in a --css file or in `custom_css`)
            --mhtml-radius
   Adaptive (see ADAPTIVE PRESENTATION): --mhtml-wide-width (column for wide-table documents),
            --mhtml-surface (card/grid background), --mhtml-accent-soft (tints, current link)
-  Hooks:   <html data-theme="auto|light|dark">; content lives in <main class="markdown-body">;
+  Hooks:   <html data-theme="auto|light|dark"> (or the name of the custom theme);
+           content lives in <main class="markdown-body">;
            the table of contents is <nav class="toc">; syntax tokens use .hl-* classes; alerts
            are blockquote.markdown-alert-note|tip|important|warning|caution.
   Flag shortcuts: --accent, --width, --font, --font-size set the matching variables.
-  Precedence (later wins): built-in style < flag shortcuts < config `css` < `custom_css` < --css.
+  Precedence (later wins): built-in style < custom theme < flag shortcuts < config `css` <
+           `custom_css` < --css.
+
+THEMES
+  A theme is a folder. All it needs is a style.css, applied after the built-in styles, so it
+  only holds what changes. Create one with `mhtml --init-theme <NAME>`, use it with
+  --theme <NAME> or `theme = "<NAME>"`. Named themes live in themes/<NAME>/ next to the
+  default config file; a value with a slash is a path (./corp, ~/themes/corp).
+  auto, light and dark are built in: they share one set of HTML templates and differ only in
+  CSS. Three decorated themes are built in too, with their pictures inside the page:
+    airmail        airmail envelope; shows author and date from the front matter
+    majolica       glazed tiles of old Taiwanese houses
+    night-market   Taiwanese night market: lanterns, neon title, food stalls (dark)
+  A custom theme is neither light nor dark: colors it does not set (code highlighting
+  included) are the light ones, and it follows the OS only through its own
+  `@media (prefers-color-scheme: dark)` rules.
+  To change the HTML, add a file with the name of a built-in template; the others stay
+  built-in. `--init-theme <NAME> --full` copies them all: keep the ones you edit and delete
+  the rest, so that they follow mhtml updates.
+    page.html                  whole page: {{head}} {{header}} {{content}} {{footer}} {{scripts}}
+    header.html, footer.html   above and below the content (empty by default)
+    elements/heading.html      {{level}} (1-6)
+    elements/list.html         {{kind}} (ul or ol)
+    elements/table.html        {{content}} is the whole <table>
+    elements/code.html         {{language}} (empty when the fence has none)
+    elements/quote.html        > quote
+    elements/alert.html        {{kind}} (note, tip, important, warning, caution)
+    elements/mermaid.html      {{content}} is the diagram source, for the renderer
+    elements/toc.html          {{title}}; the --toc list and the side outline
+  Text for page, header and footer, already escaped: {{title}} {{lang}} {{theme}} {{version}}
+  {{author}} {{date}} (the last two from the front matter, empty without it).
+  Every element has {{content}} and {{attrs}} (id and class, ready to follow a tag name).
+  Keep both: anchors, table controls, diagrams and the outline find their elements by them.
+  There are no conditions or loops. An unknown variable, a missing required one, or an
+  unexpected .css/.html file in the folder is an error that names the file.
+  Output stays one file: relative paths in a theme (url(logo.png)) are not embedded; use
+  data: or http(s) URLs.
 
 MARKDOWN SUPPORTED
   Headings (anchors are generated, `{#custom-id}` works), emphasis, strikethrough, links,
@@ -119,6 +159,9 @@ SECURITY
   javascript: links and similar are removed. Inline images (data:image/... in an image src)
   are kept; other data: URLs are removed. --unsafe-html turns that off; use it only for
   content you trust.
+  Themes are trusted: style.css, page.html, header.html and footer.html are embedded as-is,
+  scripts included, so read a theme before you use it. Element templates are sanitized with
+  the Markdown; tags or attributes that would be dropped are reported.
   Custom CSS from files is embedded as-is; values for --accent/--width/--font/--font-size must
   be plain CSS values (no braces, semicolons or angle brackets).
   Mermaid SVGs are sanitized before they are inserted: scripts, event handlers and javascript:
@@ -137,6 +180,8 @@ TROUBLESHOOTING
   Diagram stays a code block       JavaScript is off or the Mermaid source is invalid; the
                                    error appears above the source.
   Look differs from expectations   A config file is active: use --no-config to ignore it.
+  "unknown theme"                  No such folder in themes/. Create it with --init-theme, or
+                                   pass a path (./corp).
   "invalid value for accent"       Flag values must be plain CSS values; put complex CSS in a
                                    --css file.
   "**" stays on the page           Its emphasis markers are unpaired (GitHub shows them

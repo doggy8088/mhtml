@@ -19,6 +19,7 @@ mhtml README.md out.html --theme dark --css my.css
 
 - **Instant preview** — give it just an input file and it opens the rendered page in your default browser (relative images keep working).
 - **Light / dark themes** — `--theme auto|light|dark`; `auto` follows the system, no JavaScript involved.
+- **Decorated themes** — `airmail`, `majolica` and `night-market`, with their pictures embedded in the page. See [Decorated themes](#decorated-themes).
 - **Adaptive presentation** — on by default (`--no-enhance` to turn off): sticky side outline for long documents, property grids and cards for compact lists, sortable/filterable/resizable tables (sortable from 2 rows, drag a header to move its column) with sticky headers and a reset control, hover-revealed copy icons on code blocks, and CJK-aware `<html lang>` and line spacing.
 - **Easy styling** — CSS variables, shortcut flags, your own `.css` files, or a config file.
 - **Config file** — keep your preferences in the OS-standard config folder; command-line flags override it per run.
@@ -66,7 +67,7 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 
 Preview files are named `<name>-<mhtml version>-<content hash>.html` (name is `Markdown` for stdin): the same page always gets the same path, while other content, flags or a new version get a new file, so an open browser tab is never overwritten.
 
-Main flags: `-t/--theme`, `-c/--css <FILE|URL>` (repeatable), `--no-default-style`, `--accent`, `--width`, `--font`, `--font-size`, `--title`, `--lang`, `--toc`, `--toc-title`, `--no-highlight`, `--no-math`, `--no-mermaid`, `--content-only`, `--smart-punctuation`, `--unsafe-html`, `--check`, `--base`, `--config`, `--no-config`, `--init-config`, `--print-config-path`. Run `mhtml --help` for details. Every on/off flag has an opposite (`--toc` / `--no-toc`) so a single run can override the config file.
+Main flags: `-t/--theme <NAME|PATH>`, `--init-theme <NAME|PATH>` (with `--full`), `-c/--css <FILE|URL>` (repeatable), `--no-default-style`, `--accent`, `--width`, `--font`, `--font-size`, `--title`, `--lang`, `--toc`, `--toc-title`, `--no-highlight`, `--no-math`, `--no-mermaid`, `--content-only`, `--smart-punctuation`, `--unsafe-html`, `--check`, `--base`, `--config`, `--no-config`, `--init-config`, `--print-config-path`. Run `mhtml --help` for details. Every on/off flag has an opposite (`--toc` / `--no-toc`) so a single run can override the config file.
 
 ### Copy to Outlook
 
@@ -89,7 +90,7 @@ Settings can live in a config file **and** be passed as flags. Precedence:
 Override with `--config <FILE>` or `$MHTML_CONFIG`. `mhtml --init-config` creates a commented template (it never overwrites an existing file).
 
 ```toml
-theme = "dark"                 # "auto" | "light" | "dark"
+theme = "dark"                 # "auto" | "light" | "dark" | name or path of a custom theme
 lang = "en"
 accent = "#e11d48"
 width = "900px"
@@ -110,7 +111,7 @@ h1 { letter-spacing: .02em; }
 """
 ```
 
-Unknown keys are rejected with a list of valid ones. Stylesheets apply in this order: config `css` → `custom_css` → command-line `--css`.
+Unknown keys are rejected with a list of valid ones. Styles apply in this order, later ones winning: built-in style → custom theme → `accent` and the other shortcuts → config `css` → `custom_css` → command-line `--css`.
 
 ## Custom styling
 
@@ -125,7 +126,67 @@ The built-in style is driven by CSS custom properties:
 @media (prefers-color-scheme: dark) { :root { --mhtml-bg: #000; } }
 ```
 
-Available: `--mhtml-bg`, `-fg`, `-muted`, `-border`, `-accent`, `-code-bg`, `-code-fg`, `-inline-code-bg`, `-quote-border`, `-table-stripe`, `-mark`, `-note`, `-tip`, `-important`, `-warning`, `-caution`, `-font`, `-mono`, `-font-size`, `-line-height`, `-max-width`, `-radius`. `<html>` carries `data-theme="auto|light|dark"`; syntax tokens use `.hl-*` classes.
+Available: `--mhtml-bg`, `-fg`, `-muted`, `-border`, `-accent`, `-code-bg`, `-code-fg`, `-inline-code-bg`, `-quote-border`, `-table-stripe`, `-mark`, `-note`, `-tip`, `-important`, `-warning`, `-caution`, `-font`, `-mono`, `-font-size`, `-line-height`, `-max-width`, `-radius`. `<html>` carries the name of the theme in `data-theme` (`auto`, `dark`, `airmail`, a custom name); syntax tokens use `.hl-*` classes.
+
+## Decorated themes
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/doggy8088/mhtml/main/docs/screenshot-airmail.png" alt="mhtml airmail theme" width="32%">
+  <img src="https://raw.githubusercontent.com/doggy8088/mhtml/main/docs/screenshot-majolica.png" alt="mhtml majolica theme" width="32%">
+  <img src="https://raw.githubusercontent.com/doggy8088/mhtml/main/docs/screenshot-night-market.png" alt="mhtml night-market theme" width="32%">
+</p>
+
+| Name | Look | Ground |
+| --- | --- | --- |
+| `airmail` | An airmail envelope: striped edge, a cancelled stamp with a Taiwan blue magpie; `author` and `date` from the front matter appear as the sender | Light |
+| `majolica` | The glazed tiles of old Taiwanese houses: a frieze at the top and the foot, centered title | Light |
+| `night-market` | A Taiwanese night market: strings of lanterns, a neon title, bulbs under the headings, food stalls | Dark |
+
+```sh
+mhtml a.md a.html --theme night-market
+```
+
+The pictures are SVG inside the CSS (`data:` URLs), so the output is still one file and nothing goes missing offline. These themes do not follow the system setting; `--accent`, `--css` and the other options work as usual.
+
+To start your own theme from one of them, copy its folder from [`assets/themes/`](https://github.com/doggy8088/mhtml/tree/main/assets/themes) and rename it (built-in names are reserved). As a built-in theme `night-market` gets the dark code colors; a copy gets the light ones, so add your own `.hl-*` colors there.
+
+## Custom themes
+
+A theme is a folder, and all it needs is a `style.css`:
+
+```sh
+mhtml --init-theme corp            # create it; prints where style.css is
+mhtml a.md a.html --theme corp     # use it by name
+mhtml a.md a.html --theme ./corp   # or by path
+```
+
+Named themes live in `themes/<name>/` next to the default config file. The config file takes `theme = "corp"` or a path (relative to that file).
+
+The built-in `light` and `dark` themes share one set of HTML templates and differ only in CSS. The `style.css` of a custom theme is applied after the built-in styles, so it holds only what changes. A custom theme is neither light nor dark and does not follow the system. Colors it leaves out, code highlighting included, are the light ones, so a theme with a dark background should set those variables and `.hl-*` too. To follow the system, write `@media (prefers-color-scheme: dark)` rules.
+
+To change the HTML, add a file with the name of a built-in template. The others stay built-in.
+
+| File | Purpose and its own variables |
+| --- | --- |
+| `page.html` | Whole page: `{{head}}`, `{{header}}`, `{{content}}`, `{{footer}}`, `{{scripts}}` |
+| `header.html`, `footer.html` | Above and below the content; empty by default |
+| `elements/heading.html` | `{{level}}` (1–6) |
+| `elements/list.html` | `{{kind}}` (`ul` or `ol`) |
+| `elements/table.html` | Wrapper; `{{content}}` is the whole `<table>` |
+| `elements/code.html` | `{{language}}` |
+| `elements/quote.html` | Block quotes |
+| `elements/alert.html` | `{{kind}}` (`note`, `tip`, `important`, `warning`, `caution`) |
+| `elements/mermaid.html` | `{{content}}` is the diagram source |
+| `elements/toc.html` | The `--toc` list and the side outline: `{{title}}` |
+
+- **Text variables**: `page.html`, `header.html` and `footer.html` can use `{{title}}`, `{{lang}}`, `{{theme}}`, `{{version}}`, and `{{author}}` and `{{date}}` from the front matter (empty without it). They are already escaped.
+- **Element variables**: every element template has `{{content}}` and `{{attrs}}` (id and class, ready to use). Keep both: anchors, table controls, diagrams and the outline depend on them.
+- **Checks**: templates only substitute variables; there are no conditions or loops. An unknown variable, a missing required one, or an unexpected `.css`/`.html` file is an error that names the file.
+- **Starting from the built-in templates**: `mhtml --init-theme corp --full` copies them all. Keep the ones you edit and delete the rest, so that they follow mhtml updates.
+- **Assets**: the output is one file, and relative paths in a theme (`url(logo.png)`) are not embedded. Use `data:` or http(s) URLs.
+- **Trust**: `style.css`, `page.html`, `header.html` and `footer.html` go into the page as they are, scripts included, so read a theme before you use it. Element templates are sanitized with the Markdown, and tags or attributes that would be dropped are reported.
+
+`--content-only` ignores the theme. `--no-default-style` removes only the built-in CSS.
 
 ## Use as a library
 
@@ -144,7 +205,7 @@ use mhtml::{Options, Theme};
 
 let options = Options::default()
     .with_title("Release notes")
-    .with_theme(Theme::Dark);
+    .with_theme(Theme::dark());
 
 let doc = mhtml::to_html("# v1.2.0\n\n- faster\n- smaller", &options)
     .expect("the styling options are valid");
@@ -159,6 +220,8 @@ std::fs::write("notes.html", &doc.html).expect("write");
 let options = mhtml::Options { unsafe_html: true, ..Default::default() };
 ```
 
+Get a decorated theme with `Theme::by_name("airmail")`. Load a custom theme with `Theme::from_dir(path)`, or build one in memory with `Theme::from_files(name, files)`, and pass it to `with_theme`.
+
 Lower-level stages are public as well: `render::render` turns Markdown into a sanitized body plus the document profile, and `Page` wraps a body you built yourself. `cargo doc --no-deps --open` lists everything.
 
 ## Development
@@ -167,6 +230,7 @@ Lower-level stages are public as well: `render::render` turns Markdown into a sa
 make help      # list all common tasks
 make check     # fmt + clippy + all tests (same as CI)
 make preview   # preview examples/example.md in the browser
+make themes    # list built-in and custom themes (themes-builtin, themes-custom: just one kind)
 make release   # optimized build at target/release/mhtml
 make tag       # verify versions, then create the local vX.Y.Z tag
 ```

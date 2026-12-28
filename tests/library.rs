@@ -24,7 +24,7 @@ fn options_steer_the_page() {
     let options = Options::default()
         .with_title("Notes")
         .with_lang("zh-TW")
-        .with_theme(Theme::Dark)
+        .with_theme(Theme::dark())
         .with_toc("目錄");
 
     let doc = to_html("# 標題\n\n## 第一節\n\ntext", &options).unwrap();
@@ -89,7 +89,9 @@ fn the_layers_can_be_used_separately() {
         title: "Custom",
         lang: "en",
         body: "<p>hand-made</p>",
-        theme: Theme::Light,
+        theme: &Theme::light(),
+        author: None,
+        date: None,
         base: None,
         default_style: false,
         enhance: false,

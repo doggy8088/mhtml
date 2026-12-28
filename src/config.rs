@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use crate::cli::{Cli, toggle};
 use crate::style::{self, CssSource};
-use crate::theme::Theme;
+use crate::theme::{self, Theme};
 
 /// Commented-out template written by `--init-config`.
 pub const TEMPLATE: &str = include_str!("../assets/config.toml");
@@ -24,7 +24,7 @@ pub const TEMPLATE: &str = include_str!("../assets/config.toml");
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
-    pub theme: Option<Theme>,
+    pub theme: Option<String>,
     pub lang: Option<String>,
     pub width: Option<String>,
     pub font_size: Option<String>,
@@ -75,6 +75,12 @@ pub struct Settings {
 /// Default config location for this OS.
 pub fn default_path() -> Option<PathBuf> {
     dirs::config_dir().map(|dir| dir.join("mhtml").join("config.toml"))
+}
+
+/// Where custom themes are looked up by name: `themes/` next to the default
+/// config file.
+pub fn themes_dir() -> Option<PathBuf> {
+    dirs::config_dir().map(|dir| dir.join("mhtml").join("themes"))
 }
 
 /// `--config`, then `$MHTML_CONFIG`; `true` in the tuple means "asked for
@@ -136,6 +142,69 @@ pub fn init(cli: &Cli) -> Result<PathBuf> {
     Ok(path)
 }
 
+/// The folder of a custom theme: a bare name is looked up in the themes folder,
+/// anything that looks like a path is one (relative to `base`, else to the
+/// working folder).
+fn theme_folder(spec: &str, base: Option<&Path>) -> Result<PathBuf> {
+    if spec.trim().is_empty() {
+        bail!("the theme name is empty");
+    }
+    if spec.contains(['/', '\\']) || matches!(spec, "." | ".." | "~") {
+        return Ok(PathBuf::from(resolve_spec(spec, base)));
+    }
+    let dir = themes_dir().context("could not determine a config folder for this system")?;
+    Ok(dir.join(spec))
+}
+
+fn load_theme(spec: &str, base: Option<&Path>) -> Result<Theme> {
+    if let Some(theme) = Theme::by_name(spec) {
+        return Ok(theme);
+    }
+    let dir = theme_folder(spec, base)?;
+    if dir.is_file() {
+        bail!(
+            "theme {spec:?} is a file, but a theme is a folder with a style.css; \
+             use --css for a single stylesheet"
+        );
+    }
+    if !dir.is_dir() {
+        bail!(
+            "unknown theme {spec:?}: there is no folder {} (use {}, the name of a custom theme, or \
+             the path of a theme folder; --init-theme creates one)",
+            dir.display(),
+            Theme::built_in_names().collect::<Vec<_>>().join(", ")
+        );
+    }
+    Ok(Theme::from_dir(&dir)?)
+}
+
+/// Writes the files of a new theme and returns their paths. Files that exist are
+/// left alone; when that is all of them, it is an error.
+pub fn init_theme(spec: &str, templates: bool) -> Result<Vec<PathBuf>> {
+    if Theme::by_name(spec).is_some() {
+        bail!("{spec} is a built-in theme; pick another name");
+    }
+    let dir = theme_folder(spec, None)?;
+    let mut created = Vec::new();
+    for (file, content) in theme::starter_files(templates) {
+        // `file` uses `/`, which every platform accepts here.
+        let path: PathBuf = dir.join(file).components().collect();
+        if path.exists() {
+            continue;
+        }
+        if let Some(folder) = path.parent() {
+            fs::create_dir_all(folder)
+                .with_context(|| format!("failed to create {}", folder.display()))?;
+        }
+        fs::write(&path, content).with_context(|| format!("failed to write {}", path.display()))?;
+        created.push(path);
+    }
+    if created.is_empty() {
+        bail!("{} already exists; edit it directly", dir.display());
+    }
+    Ok(created)
+}
+
 /// Merges config file and command-line flags (flags win).
 pub fn resolve(cli: &Cli, loaded: Loaded) -> Result<Settings> {
     let Loaded { config: cfg, path } = loaded;
@@ -149,7 +218,7 @@ pub fn resolve(cli: &Cli, loaded: Loaded) -> Result<Settings> {
     let mut extra_css = Vec::new();
     if !content_only {
         for spec in &cfg.css {
-            extra_css.push(CssSource::load(&resolve_css_spec(spec, config_dir))?);
+            extra_css.push(CssSource::load(&resolve_spec(spec, config_dir))?);
         }
         if let Some(css) = cfg.custom_css {
             extra_css.push(CssSource::Inline {
@@ -174,6 +243,14 @@ pub fn resolve(cli: &Cli, loaded: Loaded) -> Result<Settings> {
         )?
     };
 
+    // Content-only output has no theme, so a broken one does not matter there.
+    let theme = match (&cli.theme, &cfg.theme) {
+        _ if content_only => Theme::default(),
+        (Some(spec), _) => load_theme(spec, None)?,
+        (None, Some(spec)) => load_theme(spec, config_dir)?,
+        (None, None) => Theme::default(),
+    };
+
     let toc = toggle(cli.toc, cli.no_toc).or(cfg.toc).unwrap_or(false);
     let toc_title = pick(&cli.toc_title, &cfg.toc_title).unwrap_or_else(|| "Contents".into());
 
@@ -187,7 +264,7 @@ pub fn resolve(cli: &Cli, loaded: Loaded) -> Result<Settings> {
 
     Ok(Settings {
         content_only,
-        theme: cli.theme.or(cfg.theme).unwrap_or(Theme::Auto),
+        theme,
         lang: pick(&cli.lang, &cfg.lang),
         default_style: toggle(cli.default_style, cli.no_default_style)
             .or(cfg.default_style)
@@ -216,8 +293,9 @@ pub fn resolve(cli: &Cli, loaded: Loaded) -> Result<Settings> {
 }
 
 /// URLs stay as they are, `~/` expands to the home folder, and relative paths
-/// are relative to the config file (so a config can ship with its stylesheets).
-fn resolve_css_spec(spec: &str, config_dir: Option<&Path>) -> String {
+/// are relative to the config file (so a config can ship with its stylesheets
+/// and themes).
+fn resolve_spec(spec: &str, config_dir: Option<&Path>) -> String {
     if spec.starts_with("http://") || spec.starts_with("https://") {
         return spec.to_string();
     }
@@ -274,7 +352,7 @@ mod tests {
     #[test]
     fn defaults_without_config_or_flags() {
         let s = resolve(&cli(&["a.md"]), Loaded::default()).unwrap();
-        assert_eq!(s.theme, Theme::Auto);
+        assert_eq!(s.theme, Theme::auto());
         assert_eq!(s.lang, None);
         assert!(s.enhance);
         assert!(s.default_style && s.highlight && s.math && s.mermaid && s.preview_open);
@@ -287,7 +365,7 @@ mod tests {
             "theme = \"dark\"\nlang = \"zh-TW\"\ntoc = true\ntoc_title = \"目錄\"\nmath = false\nmermaid = false\naccent = \"#e11d48\"\nopen_browser = false\n",
         );
         let s = resolve(&cli(&["a.md"]), l).unwrap();
-        assert_eq!(s.theme, Theme::Dark);
+        assert_eq!(s.theme, Theme::dark());
         assert_eq!(s.lang.as_deref(), Some("zh-TW"));
         assert_eq!(s.toc_title.as_deref(), Some("目錄"));
         assert!(!s.math && !s.mermaid && !s.preview_open);
@@ -313,7 +391,7 @@ mod tests {
             l,
         )
         .unwrap();
-        assert_eq!(s.theme, Theme::Light);
+        assert_eq!(s.theme, Theme::light());
         assert!(s.toc_title.is_none());
         assert!(s.highlight);
         assert!(s.overrides.unwrap().contains("blue"));
@@ -331,8 +409,35 @@ mod tests {
     #[test]
     fn unknown_keys_and_bad_types_are_rejected() {
         assert!(parse("thme = \"dark\"").is_err());
-        assert!(parse("theme = \"purple\"").is_err());
+        assert!(parse("theme = 1").is_err());
         assert!(parse("toc = \"yes\"").is_err());
+    }
+
+    #[test]
+    fn unknown_themes_are_reported_unless_unused() {
+        let err = resolve(&cli(&["a.md"]), loaded("theme = \"purple\"")).unwrap_err();
+        let err = err.to_string();
+        assert!(err.contains("unknown theme \"purple\""), "{err}");
+        assert!(resolve(&cli(&["a.md", "--theme", ""]), Loaded::default()).is_err());
+
+        // A flag replaces the config value, and content-only output has no theme.
+        for flags in [["a.md", "--theme=dark"], ["a.md", "--content-only"]] {
+            resolve(&cli(&flags), loaded("theme = \"purple\"")).unwrap();
+        }
+    }
+
+    #[test]
+    fn theme_paths_and_names_are_told_apart() {
+        let base = std::env::temp_dir().join("cfg");
+        assert_eq!(
+            theme_folder("./corp", Some(&base)).unwrap(),
+            base.join("./corp")
+        );
+        assert_eq!(theme_folder("./corp", None).unwrap(), Path::new("./corp"));
+        assert_eq!(
+            theme_folder("corp", Some(&base)).unwrap(),
+            themes_dir().unwrap().join("corp")
+        );
     }
 
     #[test]
@@ -348,15 +453,15 @@ mod tests {
         let dir = std::env::temp_dir().join("cfg");
         let abs = std::env::temp_dir().join("abs").join("a.css");
         assert_eq!(
-            Path::new(&resolve_css_spec("a.css", Some(&dir))),
+            Path::new(&resolve_spec("a.css", Some(&dir))),
             dir.join("a.css")
         );
         assert_eq!(
-            Path::new(&resolve_css_spec(abs.to_str().unwrap(), Some(&dir))),
+            Path::new(&resolve_spec(abs.to_str().unwrap(), Some(&dir))),
             abs
         );
         assert_eq!(
-            resolve_css_spec("https://x/y.css", Some(&dir)),
+            resolve_spec("https://x/y.css", Some(&dir)),
             "https://x/y.css"
         );
     }
