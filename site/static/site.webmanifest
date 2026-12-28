@@ -1,0 +1,14 @@
+{
+  "name": "mhtml",
+  "short_name": "mhtml",
+  "description": "Turn Markdown into one HTML file",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#ffe14d",
+  "theme_color": "#ffe14d",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

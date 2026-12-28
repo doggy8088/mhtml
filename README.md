@@ -4,6 +4,8 @@
 
 把 Markdown 轉成漂亮、**單一檔案、可離線開啟**的 HTML 頁面。以 Rust 撰寫，單一原生執行檔，Windows／macOS／Linux 皆可使用，並提供 npm 安裝方式。
 
+**線上試用**：[mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)，直接在瀏覽器裡轉換，內容不會上傳。
+
 ```sh
 mhtml README.md                    # 轉成暫存 HTML 並在預設瀏覽器開啟，快速預覽
 mhtml README.md README.html        # 輸出成 HTML 檔案
@@ -326,6 +328,31 @@ make themes    # 列出內建與自訂主題（themes-builtin、themes-custom �
 make release   # 最佳化建置 target/release/mhtml
 make tag       # 檢查版本一致後建立本機 vX.Y.Z tag
 ```
+
+### 網站
+
+[mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/) 的原始碼在 `site/`，是沒有框架的靜態網頁。「試用」區塊把同一個 Rust 函式庫編譯成 WebAssembly，在瀏覽器裡執行。
+
+```sh
+rustup target add wasm32-unknown-unknown   # 只需一次
+make site-serve    # 建置並在 http://localhost:4173 預覽
+make site-test     # 建置並測試，包含與命令列輸出逐位元組比對
+make site-images   # 重新產生圖示與社群分享圖（需要 Chrome 與 ImageMagick）
+```
+
+| 路徑 | 內容 |
+| --- | --- |
+| `site/src/` | 頁面範本、樣式與前端程式 |
+| `site/locales/` | 中文與英文文案，兩份的鍵必須一致 |
+| `site/content/` | 首頁展示與試用範例的 Markdown |
+| `site/wasm/` | 函式庫的 WebAssembly 介面 |
+| `site/build.mjs` | 產生 `site/dist/`（不進版控） |
+
+推送到 `main` 後，`.github/workflows/website.yml` 會測試並發佈到 GitHub Pages。自訂網域設定在 repo 的 Pages 設定裡，用 workflow 發佈時 `CNAME` 檔不會生效。
+
+已知限制：瀏覽器版用另一套正規表示式引擎，JavaScript 的上色略有不同，JSX 與 PowerShell 不會上色。
+
+### 發佈新版本
 
 發佈：同步更新 `Cargo.toml` 與 `npm/package.json` 的版本號，然後 `git tag vX.Y.Z && git push --tags`；GitHub Actions 會建置六個平台的執行檔、建立 Release 並透過 npm Trusted Publishing（OIDC，不需要 token 密鑰）發佈 npm 套件。
 

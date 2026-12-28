@@ -4,6 +4,8 @@
 
 Turn Markdown into a beautiful, **single-file, offline-friendly** HTML page. Written in Rust: one native binary for Windows, macOS and Linux, plus an npm wrapper.
 
+**Try it online**: [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/en/) converts in your browser; nothing is uploaded.
+
 ```sh
 mhtml README.md                    # write a temp HTML file and open it in your browser
 mhtml README.md README.html        # write an HTML file
@@ -234,6 +236,23 @@ make themes    # list built-in and custom themes (themes-builtin, themes-custom:
 make release   # optimized build at target/release/mhtml
 make tag       # verify versions, then create the local vX.Y.Z tag
 ```
+
+### Website
+
+The source of [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/en/) is in `site/`: static pages without a framework. Its "try it" section runs this same Rust library, compiled to WebAssembly.
+
+```sh
+rustup target add wasm32-unknown-unknown   # once
+make site-serve    # build and preview at http://localhost:4173
+make site-test     # build and test, including a byte-for-byte comparison with the command line
+make site-images   # regenerate the icons and social cards (needs Chrome and ImageMagick)
+```
+
+A push to `main` tests the site and publishes it to GitHub Pages (`.github/workflows/website.yml`). The custom domain is set in the repository's Pages settings; a `CNAME` file has no effect when a workflow does the publishing.
+
+Known limitation: the browser build uses a different regex engine, so JavaScript is colored slightly differently, and JSX and PowerShell are not colored.
+
+### Releasing
 
 Release: bump the version in `Cargo.toml` and `npm/package.json`, then `git tag vX.Y.Z && git push --tags`. GitHub Actions builds six binaries, creates the Release and publishes the npm package via npm Trusted Publishing (OIDC, no token secret needed).
 

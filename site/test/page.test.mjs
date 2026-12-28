@@ -1,0 +1,72 @@
+// Checks the built pages: nothing missing, nothing left over, nothing foreign.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import en from '../locales/en.mjs';
+import zh from '../locales/zh-TW.mjs';
+import { DIST, ORIGIN, THEMES } from '../paths.mjs';
+import { fileName } from '../src/assets/js/playground.js';
+
+const pages = { 'index.html': zh, 'en/index.html': en };
+const read = (file) => readFileSync(`${DIST}/${file}`, 'utf8');
+const attributes = (html, name) => [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((match) => match[1]);
+
+for (const [file, text] of Object.entries(pages)) {
+  const html = read(file);
+
+  test(`${file}: every local file and #part it links to exists`, () => {
+    const ids = new Set(attributes(html, 'id'));
+    for (const link of [...attributes(html, 'href'), ...attributes(html, 'src')]) {
+      if (link.startsWith('#')) assert.ok(ids.has(link.slice(1)), link);
+      else if (link.startsWith('/')) {
+        const path = link.replace(/\?.*$/, '');
+        assert.ok(existsSync(DIST + (path.endsWith('/') ? `${path}index.html` : path)), link);
+      } else assert.match(link, /^https:\/\//);
+    }
+  });
+
+  test(`${file}: loads nothing from other sites`, () => {
+    const loaded = [...html.matchAll(/<(?:script|img|iframe)[^>]*\ssrc="([^"]*)"|<link rel="(?:stylesheet|preload|icon|manifest)"[^>]*href="([^"]*)"/g)];
+    assert.ok(loaded.length > 5);
+    for (const [, src, href] of loaded) assert.match(src ?? href, /^\//);
+  });
+
+  test(`${file}: head describes the page`, () => {
+    assert.ok(html.includes(`<html lang="${text.lang}">`));
+    assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${text.path}">`));
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    assert.equal(data.url, ORIGIN + text.path);
+    const [image] = html.match(/(?<=og:image" content=")[^"]+/);
+    const png = readFileSync(DIST + new URL(image).pathname);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+    assert.equal(html.match(/<h1/g).length, 2, 'one for the page, one for the dialog');
+  });
+
+  test(`${file}: the script finds every element it uses`, () => {
+    const ids = new Set(attributes(html, 'id'));
+    for (const script of readdirSync(`${DIST}/assets/js`)) {
+      const code = read(`assets/js/${script}`);
+      for (const [, id] of code.matchAll(/(?:getElementById|\$)\('([\w-]+)'\)/g)) assert.ok(ids.has(id), `${script}: ${id}`);
+      for (const [, key] of code.matchAll(/strings\.(\w+)/g)) assert.ok(key in text.strings, `${script}: ${key}`);
+    }
+  });
+
+  test(`${file}: no template leftovers`, () => assert.doesNotMatch(html, /\{\{|undefined/));
+}
+
+test('both languages have the same script texts, with the same blanks', () => {
+  const blanks = (text) => [...text.matchAll(/\{\w+\}/g)].map(String).sort();
+  assert.deepEqual(Object.keys(zh.strings), Object.keys(en.strings));
+  for (const key in zh.strings) assert.deepEqual(blanks(zh.strings[key]), blanks(en.strings[key]), key);
+});
+
+test('there is a demo page for every theme and language', () => {
+  for (const theme of THEMES) for (const code of ['zh-TW', 'en']) assert.match(read(`demo/${code}-${theme}.html`), new RegExp(`data-theme="${theme}"`));
+});
+
+test('download names are safe', () => {
+  assert.equal(fileName('a/b: 報告 "x"'), 'a-b-報告-x.html');
+  assert.equal(fileName('...'), 'mhtml.html');
+  assert.equal(fileName('../../etc'), 'etc.html');
+  assert.equal(fileName(''), 'mhtml.html');
+});
