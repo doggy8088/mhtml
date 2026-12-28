@@ -4,7 +4,7 @@
 
 每個版本都會同時發布到 [GitHub Releases](https://github.com/doggy8088/mhtml/releases)、npm 的 [`mhtml-cli`](https://www.npmjs.com/package/mhtml-cli)，以及從 0.4.0 起的 crates.io [`mhtml`](https://crates.io/crates/mhtml)。
 
-## [未發布]
+## [0.7.0] - 2026-12-29
 
 ### 新增
 
@@ -20,6 +20,7 @@
 
 - 內建的 light 與 dark 改為共用同一套 HTML 範本（`assets/themes/default/`），兩者只差在 CSS。內建主題的輸出不變。
 - `--theme` 指定不存在的主題時，結束碼由 2 改為 1，錯誤訊息會列出查找的資料夾。
+- 第一個 Markdown H1 之前若有手寫的 `<h1>` HTML，`--toc` 的目錄改放在 Markdown H1 之後。
 - **破壞性變更（Rust 函式庫）**：
   - `Theme` 由 enum 改為 struct：`Theme::Auto`、`Theme::Light`、`Theme::Dark` 改為 `Theme::auto()`、`Theme::light()`、`Theme::dark()`，`as_str()` 改為 `name()`，且不再是 `Copy`。
   - `Page` 的 `theme` 改為參考，並新增 `author` 與 `date` 欄位。
@@ -141,6 +142,7 @@
 - npm 包裝層 `mhtml-cli`：安裝時下載對應平台的預先編譯執行檔並以 SHA-256 驗證。
 - 提供 macOS、Linux、Windows 的 x64 與 arm64 預先編譯執行檔。
 
+[0.7.0]: https://github.com/doggy8088/mhtml/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/doggy8088/mhtml/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/doggy8088/mhtml/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/doggy8088/mhtml/compare/v0.3.0...v0.4.0
