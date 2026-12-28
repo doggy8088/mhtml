@@ -47,7 +47,7 @@ cargo package --locked --allow-dirty   # builds the crate exactly as crates.io w
 
 `cargo package` matters because neither `make check` nor CI builds the packaged crate, and the crates job runs only after the GitHub Release is public. A file the build reads from outside the `include` list in Cargo.toml (`src/**`, `assets/**`, LICENSE, the READMEs) breaks it there; widen `include` before tagging.
 
-Done when all three pass and `git diff --stat` lists exactly Cargo.toml, Cargo.lock and npm/package.json.
+Done when all three pass and `git diff --stat` lists exactly Cargo.toml, Cargo.lock, npm/package.json and site/wasm/Cargo.lock.
 
 ## 5. Commit and tag
 

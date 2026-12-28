@@ -75,7 +75,7 @@ screenshots: release ## Regenerate docs/screenshot-*.png (needs Chrome; set CHRO
 
 # WebAssembly needs the rustup toolchain; a cargo from Homebrew has no wasm target
 site-wasm: ## Build the library for the browser (rustup target add wasm32-unknown-unknown)
-	cd site/wasm && RUSTC="$$(rustup which rustc)" "$$(rustup which cargo)" build --release --locked --target wasm32-unknown-unknown
+	cd site/wasm && RUSTC="$$(rustup which rustc)" "$$(rustup which cargo)" build --release --target wasm32-unknown-unknown
 
 site: build site-wasm ## Build the website into site/dist
 	node site/build.mjs
@@ -84,7 +84,7 @@ site-serve: site ## Build the website and serve it at http://localhost:4173
 	python3 -m http.server 4173 --bind 127.0.0.1 --directory site/dist
 
 site-test: site ## Build the website and run its tests
-	cd site/wasm && $(CARGO) test --locked
+	cd site/wasm && $(CARGO) test
 	node --test site/test/*.test.mjs
 
 site-images: ## Regenerate the website's icons and social cards (needs Chrome and ImageMagick)
@@ -122,10 +122,11 @@ npm-pack: ## Dry-run the npm package contents
 	cp LICENSE README.md npm/
 	cd npm && $(NPM) pack --dry-run; status=$$?; rm -f LICENSE README.md; exit $$status
 
-bump: ## Bump the version in Cargo.toml, npm/package.json and Cargo.lock: make bump LEVEL=patch|minor|major
+bump: ## Bump the version in Cargo.toml, npm/package.json and both Cargo.lock files: make bump LEVEL=patch|minor|major
 	@test -n "$(LEVEL)" || { echo "usage: make bump LEVEL=patch|minor|major"; exit 1; }
 	node scripts/bump-version.js $(LEVEL)
 	$(CARGO) check --quiet
+	cd site/wasm && $(CARGO) update --quiet mhtml
 	@$(MAKE) --no-print-directory version-check
 
 version: ## Show the Cargo and npm versions
