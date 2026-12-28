@@ -4,6 +4,13 @@
 
 每個版本都會同時發布到 [GitHub Releases](https://github.com/doggy8088/mhtml/releases)、npm 的 [`mhtml-cli`](https://www.npmjs.com/package/mhtml-cli)，以及從 0.4.0 起的 crates.io [`mhtml`](https://crates.io/crates/mhtml)。
 
+## [未發布]
+
+### 新增
+
+- 官方網站 [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)：可在瀏覽器裡直接試用，內容不會上傳。
+- Rust 函式庫可編譯到 `wasm32-unknown-unknown`（`default-features = false`）。原生平台的相依套件與輸出不變。
+
 ## [0.7.0] - 2026-12-29
 
 ### 新增
