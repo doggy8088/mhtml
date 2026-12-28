@@ -962,6 +962,59 @@ fn help_is_a_guide_for_agents_and_short_help_points_to_it() {
     assert!(!short.contains("OUTPUT CONTRACT") && short.lines().count() < long.lines().count() / 3);
 }
 
+/// What the guide and the skill for AI agents say about the limits is true, and
+/// the skill only names flags that the guide knows.
+#[test]
+fn the_limits_told_to_agents_are_real() {
+    let dir = Scratch::new("limits");
+    let md = dir.file(
+        "a.md",
+        "![x](none.png) [next](b.md)\n\n$\\foo$\n\n$\\begin{x}$\n\n**open\n",
+    );
+    let out = dir.path().join("a.html");
+    let run = |extra: &[&str]| {
+        bin()
+            .arg("--no-config")
+            .args(extra)
+            .args([&md, &out])
+            .stdin(Stdio::null())
+            .output()
+            .unwrap()
+    };
+
+    let res = run(&[]);
+    assert!(res.status.success());
+    assert!(!stderr(&res).contains("none.png"), "no warning");
+    let html = fs::read_to_string(&out).unwrap();
+    assert!(html.contains("src=\"none.png\"") && html.contains("href=\"b.md\""));
+    assert!(html.contains("PARSE ERROR") && html.contains("math-error"));
+
+    fs::remove_file(&out).unwrap();
+    assert_eq!(run(&["--check"]).status.code(), Some(1));
+    assert!(out.exists(), "--check writes the page too");
+
+    // The strings to search for do not turn up in a page without mistakes.
+    let good = dir.file("good.md", "$x^2$\n\n```mermaid\ngraph LR\nA-->B\n```\n");
+    let res = bin()
+        .arg("--no-config")
+        .args([good.to_str().unwrap(), "-"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(!stdout(&res).contains("PARSE ERROR") && !stdout(&res).contains("math-error"));
+
+    let guide = stdout(&bin().arg("--help").output().unwrap());
+    let skill = include_str!("../skills/mhtml/SKILL.md");
+    let flags: Vec<&str> = skill
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+        .filter(|word| word.starts_with("--") && !word.starts_with("---"))
+        .collect();
+    assert!(flags.contains(&"--no-config"), "{flags:?}");
+    for flag in flags {
+        assert!(guide.contains(flag), "the skill names {flag}");
+    }
+}
+
 #[test]
 fn adaptive_presentation_is_on_by_default_and_can_be_turned_off() {
     let dir = Scratch::new("enhance");

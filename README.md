@@ -57,6 +57,8 @@ cargo install --git https://github.com/doggy8088/mhtml   # 需要 Rust 1.88+
 ## 使用方式
 
 > 🤖 **給 AI agent 與腳本**：`mhtml --help` 內含完整指南——快速上手、輸出契約（exit code、stdout／stderr 分工）、分類範例、樣式鉤子、設定檔與疑難排解。自動化時請一律指定 OUTPUT（或 `-`）或加上 `--no-open`，並加 `--no-config` 取得可重現的輸出。
+>
+> 想讓 agent 自己知道何時該用 mhtml，可以安裝 [skill](https://github.com/doggy8088/mhtml/blob/main/skills/mhtml/SKILL.md)：`npx skills add doggy8088/mhtml --skill mhtml`。
 
 ```text
 mhtml [OPTIONS] <INPUT> [OUTPUT]
@@ -83,7 +85,7 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 | `--font <FONT>` / `--font-size <LENGTH>` | 字型堆疊與基準字級 |
 | `--title <TEXT>` | 網頁標題（預設：front matter `title` → 第一個 H1 → 檔名） |
 | `--lang <LANG>` | `<html lang>`（預設：CJK 文件自動偵測為 `zh-Hant`／`zh-Hans`／`ja`／`ko`，其餘 `en`） |
-| `--toc` / `--toc-title <TEXT>` | 在內容前加入目錄與其標題 |
+| `--toc` / `--toc-title <TEXT>` | 在第一個 H1 之後加入目錄（沒有 H1 時放最前面）與其標題 |
 | `--no-highlight` | 關閉程式碼語法上色 |
 | `--no-math` | 關閉 `$…$` / `$$…$$` 數學公式 |
 | `--no-mermaid` | 關閉 ```` ```mermaid ```` 圖表渲染，保留為程式碼區塊 |

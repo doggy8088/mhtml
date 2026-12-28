@@ -65,7 +65,7 @@ pub struct Cli {
     #[arg(long, value_name = "COLOR")]
     pub accent: Option<String>,
 
-    /// Insert a table of contents before the content
+    /// Insert a table of contents after the first H1 (at the top without one)
     #[arg(long, overrides_with = "no_toc")]
     pub toc: bool,
 
@@ -74,6 +74,7 @@ pub struct Cli {
     pub no_toc: bool,
 
     /// Render static document content for copying into Outlook and other apps
+    /// (formulas and Mermaid diagrams stay as source text)
     #[arg(long, overrides_with = "no_content_only")]
     pub content_only: bool,
 
@@ -376,6 +377,7 @@ mod help_tests {
         for section in [
             "QUICK START",
             "RULES OF THUMB FOR AGENTS",
+            "LIMITS",
             "OUTPUT CONTRACT",
             "EXAMPLES",
             "STYLING HOOKS",
