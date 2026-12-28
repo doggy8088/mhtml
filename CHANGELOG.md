@@ -11,6 +11,10 @@
 - 官方網站 [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)：可在瀏覽器裡直接試用，內容不會上傳。
 - Rust 函式庫可編譯到 `wasm32-unknown-unknown`（`default-features = false`）。原生平台的相依套件與輸出不變。
 
+### 修正
+
+- macOS 上 stdin 是已關閉的空 pipe 時（例如 `true | mhtml a.md a.html`，或 Python 的 `subprocess.run(input=b"")`），不再誤判為有傳入內容而以結束碼 2 結束。
+
 ## [0.7.0] - 2026-12-29
 
 ### 新增

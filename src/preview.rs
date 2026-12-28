@@ -114,7 +114,12 @@ pub fn stdin_has_piped_data() -> bool {
                     events: libc::POLLIN,
                     revents: 0,
                 };
-                libc::poll(&mut p, 1, WAIT_MS) > 0 && p.revents & libc::POLLIN != 0
+                if libc::poll(&mut p, 1, WAIT_MS) <= 0 || p.revents & libc::POLLIN == 0 {
+                    return false;
+                }
+                // macOS also reports a closed, empty pipe as readable.
+                let mut waiting: libc::c_int = 0;
+                libc::ioctl(fd, libc::FIONREAD, &mut waiting) == 0 && waiting > 0
             }
             _ => false,
         }

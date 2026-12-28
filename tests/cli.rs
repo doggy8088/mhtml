@@ -673,6 +673,9 @@ fn piped_stdin_together_with_an_input_file_is_a_usage_error() {
     let res = child.wait_with_output().unwrap();
     drop(idle);
     assert!(res.status.success());
+    // Neither is a pipe that closes without a byte, as in `true | mhtml a.md -`.
+    let res = run_with_stdin(&["--no-config", md, "-"], "");
+    assert!(res.status.success(), "{}", stderr(&res));
 }
 
 #[test]
