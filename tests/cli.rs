@@ -868,6 +868,35 @@ fn refuses_to_overwrite_the_input_file() {
     assert_eq!(fs::read_to_string(&md).unwrap(), "# keep me\n");
 }
 
+/// A shared page must not tell where its author keeps files, and its bytes must
+/// not depend on how a path was typed.
+#[test]
+fn inlined_css_leaves_no_path_in_the_page() {
+    let dir = Scratch::new("css-path");
+    let md = dir.file("a.md", "# A\n");
+    let css = dir.file("mine.css", ".flag{}");
+    let cfg = dir.file("config.toml", "css = [\"mine.css\"]\n");
+    let folder = dir.path().file_name().unwrap().to_str().unwrap();
+
+    let page = |args: &[&str]| {
+        let res = bin()
+            .current_dir(dir.path())
+            .args(args)
+            .args([md.to_str().unwrap(), "-"])
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(res.status.success(), "{}", stderr(&res));
+        stdout(&res)
+    };
+    let typed_in_full = page(&["--no-config", "--css", css.to_str().unwrap()]);
+    assert!(typed_in_full.contains("<style data-source=\"mine.css\">"));
+    assert!(!typed_in_full.contains(folder));
+    assert_eq!(typed_in_full, page(&["--no-config", "--css", "mine.css"]));
+    assert_eq!(typed_in_full, page(&["--config", cfg.to_str().unwrap()]));
+    assert_eq!(typed_in_full, page(&["--config", "config.toml"]));
+}
+
 /// The OUTPUT CONTRACT section of `mhtml --help` promises these exact behaviors.
 #[test]
 fn output_contract_in_the_help_is_true() {

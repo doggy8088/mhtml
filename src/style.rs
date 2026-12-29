@@ -1,6 +1,7 @@
 //! Stylesheets: built-in themes, command-line overrides and user CSS.
 
 use std::fs;
+use std::path::Path;
 
 use anyhow::Context;
 
@@ -98,7 +99,8 @@ fn check_css_value(name: &str, value: &str) -> Result<(), InvalidCssValue> {
 /// A user supplied stylesheet.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CssSource {
-    /// A local file whose content is embedded in the page.
+    /// A local file whose content is embedded in the page. `name` is written
+    /// into the page too, so give it a file name rather than a path.
     Inline { name: String, css: String },
     /// A remote stylesheet referenced with `<link>`.
     Link(String),
@@ -111,10 +113,12 @@ impl CssSource {
         }
         let css =
             fs::read_to_string(spec).with_context(|| format!("failed to read CSS file {spec}"))?;
-        Ok(CssSource::Inline {
-            name: spec.to_string(),
-            css,
-        })
+        // Only the file name: a full path would publish the author's folders.
+        let name = Path::new(spec)
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        Ok(CssSource::Inline { name, css })
     }
 }
 
