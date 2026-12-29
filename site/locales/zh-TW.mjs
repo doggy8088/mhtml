@@ -12,6 +12,7 @@ export default {
   navInside: '檔案內容',
   navThemes: '主題',
   navInstall: '安裝',
+  navAgents: 'AI agent',
   otherLang: 'English',
   otherLangCode: 'en',
   otherPath: '/en/',

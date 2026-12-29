@@ -229,6 +229,7 @@ dialog iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
   .actions .button { padding-inline: 0.7rem; }
 }
 @media (max-width: 60rem) {
+  .widest { display: none !important; }
   .hero-text, .two, .contents { grid-template-columns: minmax(0, 1fr); }
   .contents .picture { max-width: 30rem; }
   .bench { grid-template: "settings" "input-head" "input" "output-head" "actions" "output" "foot" / minmax(0, 1fr); }

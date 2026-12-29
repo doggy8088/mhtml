@@ -12,6 +12,7 @@ export default {
   navInside: 'What’s inside',
   navThemes: 'Themes',
   navInstall: 'Install',
+  navAgents: 'AI agents',
   otherLang: '繁體中文',
   otherLangCode: 'zh-Hant-TW',
   otherPath: '/',
