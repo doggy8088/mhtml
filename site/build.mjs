@@ -119,6 +119,7 @@ for (const [code, text] of Object.entries(locales)) {
       part(parts.content, text.insideContent, text.insideContentText),
     ].join('\n          '),
     usageList: text.usage.map(([command, meaning]) => `<div><dt><code>${escape(command)}</code></dt><dd>${meaning}</dd></div>`).join('\n          '),
+    agentsAskList: text.agentsAsks.map(([ask, result]) => `<div><dt><q>${escape(ask)}</q></dt><dd>${result}</dd></div>`).join('\n          '),
   });
   writeFileSync(`${DIST}${text.path}index.html`, page);
 }

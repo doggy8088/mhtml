@@ -57,6 +57,7 @@ try {
       <a href="#inside" class="wide">{{navInside}}</a>
       <a href="#themes" class="wide">{{navThemes}}</a>
       <a href="#install" class="roomy">{{navInstall}}</a>
+      <a href="#agents" class="widest">{{navAgents}}</a>
       <a href="https://github.com/doggy8088/mhtml" class="wide">GitHub</a>
     </nav>
     <a class="lang" href="{{otherPath}}" hreflang="{{otherLangCode}}" lang="{{otherLangCode}}">{{otherLang}}</a>
@@ -190,6 +191,25 @@ mhtml notes.md --theme corp</code></pre><button type="button" data-copy hidden>{
         <h2>{{usageTitle}}</h2>
         <dl class="usage">
           {{usageList}}
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="agents" id="agents" aria-labelledby="agents-title">
+    <div class="wrap two">
+      <div>
+        <h2 id="agents-title">{{agentsTitle}}</h2>
+        <p class="intro">{{agentsLead}}</p>
+        <p class="step">{{agentsInstall}}</p>
+        <div class="code"><pre tabindex="0"><code>npx skills add doggy8088/mhtml <span>--skill mhtml</span></code></pre><button type="button" data-copy hidden>{{copy}}</button></div>
+        <p>{{agentsNote}}</p>
+        <p>{{agentsMore}}</p>
+      </div>
+      <div>
+        <h2>{{agentsAskTitle}}</h2>
+        <dl class="usage asks">
+          {{agentsAskList}}
         </dl>
       </div>
     </div>

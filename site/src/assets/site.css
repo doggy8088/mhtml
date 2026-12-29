@@ -173,7 +173,7 @@ textarea:focus-visible { outline-width: 2px; outline-offset: -2px; }
 .parts .size { flex: none; width: 6.5rem; color: var(--action); }
 .parts dd { margin-top: 0.2rem; padding-left: 6.5rem; text-wrap: pretty; }
 
-/* Themes, install */
+/* Themes, install, agents */
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5rem clamp(2.5rem, 6vw, 6rem); }
 .step, .ways dt { margin-top: 1.5rem; font-size: 1rem; font-weight: 600; }
 .code { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; padding: 0.3rem 0.3rem 0.3rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); }
@@ -187,6 +187,12 @@ textarea:focus-visible { outline-width: 2px; outline-offset: -2px; }
 .usage > div:first-child { padding-top: 0; }
 .usage dt code { font-size: 0.9375rem; font-weight: 500; overflow-wrap: anywhere; }
 .usage dd { color: var(--muted); }
+.asks dt { font-weight: 600; }
+.asks q { padding: 0.15em 0.35em; background: var(--mark); color: var(--on-mark); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.asks dd { margin-top: 0.4rem; text-wrap: pretty; }
+.agents .code ~ p + p { margin-top: 0.75rem; }
+.agents .code code { white-space: pre-wrap; }
+.agents .code span { white-space: nowrap; }
 
 /* Footer */
 .site-footer { padding-block: 2.5rem 3rem; background: #1b1742; color: #eeecfb; }
@@ -223,6 +229,7 @@ dialog iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
   .actions .button { padding-inline: 0.7rem; }
 }
 @media (max-width: 60rem) {
+  .widest { display: none !important; }
   .hero-text, .two, .contents { grid-template-columns: minmax(0, 1fr); }
   .contents .picture { max-width: 30rem; }
   .bench { grid-template: "settings" "input-head" "input" "output-head" "actions" "output" "foot" / minmax(0, 1fr); }

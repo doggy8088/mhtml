@@ -12,6 +12,7 @@ export default {
   navInside: '檔案內容',
   navThemes: '主題',
   navInstall: '安裝',
+  navAgents: 'AI agent',
   otherLang: 'English',
   otherLangCode: 'en',
   otherPath: '/en/',
@@ -84,6 +85,18 @@ export default {
     ['cat notes.md | mhtml', '從其他指令接內容進來'],
     ['mhtml notes.md --content-only', '只留內容，方便貼到 Outlook'],
     ['mhtml --help', '完整說明，AI agent 也能照著用'],
+  ],
+
+  agentsTitle: '交給 AI agent',
+  agentsLead: '裝好 mhtml 的 skill，用平常的話交代就行。Agent 會知道什麼時候該用 mhtml、怎麼用，以及哪些地方容易出錯。',
+  agentsInstall: '在專案資料夾裡安裝 skill',
+  agentsNote: '想在所有專案使用，就在最後加上 <code>-g</code>。Claude Code、Codex、Cursor 等 agent 都能安裝。',
+  agentsMore: '<a href="https://github.com/doggy8088/mhtml/blob/main/skills/mhtml/SKILL.md">看 skill 的內容</a>。不想安裝的話，請 agent 先讀 <code>mhtml --help</code> 也可以。',
+  agentsAskTitle: '你可以這樣說',
+  agentsAsks: [
+    ['把 report.md 轉成網頁，我要寄給同事', '先把你電腦裡的圖片放進內容，再轉成一個 HTML 檔，寄這個檔案就好。'],
+    ['換成航空信的樣子，加上目錄', '從 <code>mhtml --help</code> 查到 <code>--theme airmail</code> 和 <code>--toc</code>，重新產生頁面。'],
+    ['把 docs 資料夾全部轉成 HTML', '一個一個轉，並把文件之間的連結改成指向 HTML 檔。'],
   ],
 
   footerCredit: '，以 <a href="https://github.com/doggy8088/mhtml/blob/main/LICENSE">MIT 授權</a>釋出。',
