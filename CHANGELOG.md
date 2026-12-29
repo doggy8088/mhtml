@@ -10,6 +10,19 @@
 
 - 官方網站 [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)：可在瀏覽器裡直接試用，內容不會上傳。
 - Rust 函式庫可編譯到 `wasm32-unknown-unknown`（`default-features = false`）。原生平台的相依套件與輸出不變。
+- 給 AI agent 的 skill：[`skills/mhtml/SKILL.md`](https://github.com/doggy8088/mhtml/blob/main/skills/mhtml/SKILL.md)，說明何時該用 mhtml，用法則以 `mhtml --help` 為準。安裝：`npx skills add doggy8088/mhtml --skill mhtml`。
+
+### 變更
+
+- `--help` 新增 LIMITS 一節，寫明不會有警告的限制：本機圖片不內嵌、一次只轉一個檔案、`.md` 連結不改寫、公式和圖表寫錯時結束碼仍是 0，以及含圖表的頁面約 2 MB。
+- `--help` 補充專案共用設定的做法，以及 `--check` 失敗時仍會寫出檔案。
+- 輸出檔是 Markdown 檔名（`.md`、`.markdown`、`.mdown`、`.mkd`、`.mkdn`、`.mdx`）時會拒絕執行，結束碼為 1。以前 `mhtml a.md b.md`，或剛好符合兩個檔案的 `mhtml *.md`，會把第二個 Markdown 檔覆寫成 HTML。
+
+### 修正
+
+- macOS 上 stdin 是已關閉的空 pipe 時（例如 `true | mhtml a.md a.html`，或 Python 的 `subprocess.run(input=b"")`），不再誤判為有傳入內容而以結束碼 2 結束。
+- 內嵌 CSS 檔時，頁面的 `data-source` 只寫檔名，不再寫入路徑。以前預設設定檔的 `css` 會讓每個頁面都帶有完整路徑，包含使用者名稱；同一份文件的輸出也會因路徑的寫法不同而改變。
+- `--help` 的 `--accent` 範例補上引號，直接貼進 shell script 也能執行。
 
 ## [0.7.0] - 2026-12-29
 

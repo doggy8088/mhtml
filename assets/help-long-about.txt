@@ -1,4 +1,5 @@
 Convert Markdown to a beautiful, self-contained HTML page: one file, CSS inlined, works offline.
+Images are the exception: they stay links (see LIMITS).
 Supports CommonMark + GFM (tables, task lists, footnotes, alerts), CJK-friendly emphasis,
 code highlighting, LaTeX math, Mermaid diagrams, front matter, light, dark and
 decorated themes, custom themes and custom CSS.
@@ -17,15 +18,32 @@ RULES OF THUMB FOR AGENTS
   1. Always pass an OUTPUT (or `-` for stdout), or --no-open.
      Bare `mhtml file.md` launches a browser.
   2. Add --no-config for reproducible output: the user's config file (see CONFIG FILE) can change
-     the theme, CSS, language and more.
-  3. INPUT is read, never modified. OUTPUT is overwritten without asking (its folder must exist),
-     but mhtml refuses when OUTPUT is the same file as INPUT.
+     the theme, CSS, language and more. For project settings, commit a config file and pass
+     --config <FILE> instead (not both); paths inside it are relative to that file.
+     Another mhtml version may give other bytes: pin it, e.g. `npx -y mhtml-cli@<VERSION>`.
+  3. Name exactly one INPUT and one OUTPUT, and spell out .html. OUTPUT is overwritten without
+     asking, and its folder must exist. mhtml refuses to write to the INPUT file or to a
+     Markdown file name, so `mhtml a.md b.md` (or a glob matching two files) exits 1.
   4. Check the result by exit code, not by parsing stderr (see OUTPUT CONTRACT).
   5. Piping without INPUT (`cat a.md | mhtml`) is preview mode only; to write a file or stdout use
      `-` as INPUT (`cat a.md | mhtml - out.html`). Bare `mhtml` waits for stdin to close.
      Piped Markdown plus a file INPUT (`cat a.md | mhtml b.md`) is a usage error (exit 2; Unix).
+     Inside `... | while read -r f; do`, stdin is that pipe: add `</dev/null` to the mhtml call.
   6. In CI add --check: unpaired ** / * emphasis markers (literal on GitHub) then make the
-     run exit non-zero.
+     run exit 1, after writing the OUTPUT as usual. A lone * counts too (`*.md` in running
+     text): write \* or use a code span.
+
+LIMITS (nothing warns about these)
+  images      Local images are not embedded, and a missing one is not reported. When the .html
+              travels alone, put data:image/png;base64,... addresses in the Markdown.
+  folders     One file per run. For a tree, loop over the files, create the OUTPUT folders, and
+              copy the images. Links to other .md files are kept as written; point them at the
+              .html files yourself.
+  errors      Bad math and invalid diagrams still exit 0. For math, search the HTML for
+              "math-error" and "PARSE ERROR", and for formulas left as $...$ text (unbalanced
+              braces); diagrams are drawn, and fail, in the browser.
+  size        A page with a Mermaid diagram is about 2 MB, because the renderer is inside;
+              without one it is usually well under 100 KB.
 
 OUTPUT CONTRACT
   success     exit 0. With an OUTPUT file: HTML is written there, "Wrote <path>" goes to stderr
@@ -35,10 +53,11 @@ OUTPUT CONTRACT
               <name>-<mhtml version>-<hash of the HTML>.html (name: file stem, "Markdown" for
               stdin): same page, same path; other content, flags or version, other path.
   failure     exit 1. Stderr holds "Error: <what failed>" and "Caused by:" lines; stdout is empty.
+              (A failed --check differs: see warnings.)
   bad usage   exit 2. Stderr holds the usage error (unknown flag, missing INPUT, conflicts).
   warnings    unpaired `**`/`*` emphasis markers (GitHub shows them literally) always print
               as "warning: line N: ..." on stderr; --check exits 1 when any were printed and
-              0 when clean (no "Error:" line either way).
+              0 when clean (no "Error:" line either way, and the HTML is written either way).
   format      UTF-8 text starting with "<!doctype html>".
   title       --title, else front matter `title:`, else the first H1, else the file name.
   paths       relative image/link paths are kept as written and resolve next to the OUTPUT

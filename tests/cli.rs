@@ -673,6 +673,9 @@ fn piped_stdin_together_with_an_input_file_is_a_usage_error() {
     let res = child.wait_with_output().unwrap();
     drop(idle);
     assert!(res.status.success());
+    // Neither is a pipe that closes without a byte, as in `true | mhtml a.md -`.
+    let res = run_with_stdin(&["--no-config", md, "-"], "");
+    assert!(res.status.success(), "{}", stderr(&res));
 }
 
 #[test]
@@ -865,6 +868,72 @@ fn refuses_to_overwrite_the_input_file() {
     assert_eq!(fs::read_to_string(&md).unwrap(), "# keep me\n");
 }
 
+/// `mhtml a.md b.md`, or a glob that matches two files, is a mistake: the second
+/// Markdown file must survive it.
+#[test]
+fn refuses_to_write_html_to_a_markdown_file_name() {
+    let dir = Scratch::new("md-output");
+    let md = dir.file("a.md", "# A\n");
+    for name in ["b.md", "B.MD", "c.markdown", "d.mdx"] {
+        let other = dir.file(name, "# keep me\n");
+        let res = bin()
+            .arg("--no-config")
+            .args([&md, &other])
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert_eq!(res.status.code(), Some(1), "{name}: {}", stderr(&res));
+        assert!(res.stdout.is_empty());
+        assert!(stderr(&res).contains("one INPUT"), "{}", stderr(&res));
+        assert_eq!(fs::read_to_string(&other).unwrap(), "# keep me\n");
+    }
+
+    // Also from stdin, and when the file does not exist yet.
+    let new = dir.path().join("new.md");
+    let res = run_with_stdin(&["--no-config", "-", new.to_str().unwrap()], "# A\n");
+    assert_eq!(res.status.code(), Some(1), "{}", stderr(&res));
+    assert!(!new.exists());
+
+    // Only the last extension counts.
+    let html = dir.path().join("a.md.html");
+    let res = bin()
+        .arg("--no-config")
+        .args([&md, &html])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(res.status.success(), "{}", stderr(&res));
+}
+
+/// A shared page must not tell where its author keeps files, and its bytes must
+/// not depend on how a path was typed.
+#[test]
+fn inlined_css_leaves_no_path_in_the_page() {
+    let dir = Scratch::new("css-path");
+    let md = dir.file("a.md", "# A\n");
+    let css = dir.file("mine.css", ".flag{}");
+    let cfg = dir.file("config.toml", "css = [\"mine.css\"]\n");
+    let folder = dir.path().file_name().unwrap().to_str().unwrap();
+
+    let page = |args: &[&str]| {
+        let res = bin()
+            .current_dir(dir.path())
+            .args(args)
+            .args([md.to_str().unwrap(), "-"])
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(res.status.success(), "{}", stderr(&res));
+        stdout(&res)
+    };
+    let typed_in_full = page(&["--no-config", "--css", css.to_str().unwrap()]);
+    assert!(typed_in_full.contains("<style data-source=\"mine.css\">"));
+    assert!(!typed_in_full.contains(folder));
+    assert_eq!(typed_in_full, page(&["--no-config", "--css", "mine.css"]));
+    assert_eq!(typed_in_full, page(&["--config", cfg.to_str().unwrap()]));
+    assert_eq!(typed_in_full, page(&["--config", "config.toml"]));
+}
+
 /// The OUTPUT CONTRACT section of `mhtml --help` promises these exact behaviors.
 #[test]
 fn output_contract_in_the_help_is_true() {
@@ -957,6 +1026,59 @@ fn help_is_a_guide_for_agents_and_short_help_points_to_it() {
         "short help must point to the full guide"
     );
     assert!(!short.contains("OUTPUT CONTRACT") && short.lines().count() < long.lines().count() / 3);
+}
+
+/// What the guide and the skill for AI agents say about the limits is true, and
+/// the skill only names flags that the guide knows.
+#[test]
+fn the_limits_told_to_agents_are_real() {
+    let dir = Scratch::new("limits");
+    let md = dir.file(
+        "a.md",
+        "![x](none.png) [next](b.md)\n\n$\\foo$\n\n$\\begin{x}$\n\n**open\n",
+    );
+    let out = dir.path().join("a.html");
+    let run = |extra: &[&str]| {
+        bin()
+            .arg("--no-config")
+            .args(extra)
+            .args([&md, &out])
+            .stdin(Stdio::null())
+            .output()
+            .unwrap()
+    };
+
+    let res = run(&[]);
+    assert!(res.status.success());
+    assert!(!stderr(&res).contains("none.png"), "no warning");
+    let html = fs::read_to_string(&out).unwrap();
+    assert!(html.contains("src=\"none.png\"") && html.contains("href=\"b.md\""));
+    assert!(html.contains("PARSE ERROR") && html.contains("math-error"));
+
+    fs::remove_file(&out).unwrap();
+    assert_eq!(run(&["--check"]).status.code(), Some(1));
+    assert!(out.exists(), "--check writes the page too");
+
+    // The strings to search for do not turn up in a page without mistakes.
+    let good = dir.file("good.md", "$x^2$\n\n```mermaid\ngraph LR\nA-->B\n```\n");
+    let res = bin()
+        .arg("--no-config")
+        .args([good.to_str().unwrap(), "-"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(!stdout(&res).contains("PARSE ERROR") && !stdout(&res).contains("math-error"));
+
+    let guide = stdout(&bin().arg("--help").output().unwrap());
+    let skill = include_str!("../skills/mhtml/SKILL.md");
+    let flags: Vec<&str> = skill
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+        .filter(|word| word.starts_with("--") && !word.starts_with("---"))
+        .collect();
+    assert!(flags.contains(&"--no-config"), "{flags:?}");
+    for flag in flags {
+        assert!(guide.contains(flag), "the skill names {flag}");
+    }
 }
 
 #[test]

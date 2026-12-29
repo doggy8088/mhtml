@@ -9,7 +9,7 @@ EXAMPLES
     $ mhtml a.md a.html --theme airmail                 # or majolica, night-market (see THEMES)
     $ mhtml --init-theme corp                           # create a custom theme (see THEMES)
     $ mhtml a.md a.html --theme corp                    # use it by name, or by path: ./corp
-    $ mhtml a.md a.html --accent #e11d48 --width 70ch   # accent color, content column width
+    $ mhtml a.md a.html --accent "#e11d48" --width 70ch  # quote the #, or the shell drops it
     $ mhtml a.md a.html --font-size 18px --font Georgia,serif
     $ mhtml a.md a.html --css brand.css                 # your CSS, applied after the built-in one
     $ mhtml a.md a.html --css base.css --css extra.css  # repeatable; later files win
@@ -105,9 +105,10 @@ MARKDOWN SUPPORTED
 
 ADAPTIVE PRESENTATION (on by default; --no-enhance or `enhance = false` turns it off)
   mhtml reads the document's shape and adjusts the page; text, order and heading ids are kept.
-    layout    long multi-section docs get a sticky side outline on wide screens; docs with
-              wide tables get a wider column (--mhtml-wide-width); heading-less prose such as
-              transcripts gets a narrow reading column and the file name as its title.
+    layout    docs with 8+ H2 and H3 headings, 3+ of them H2, get a sticky side outline on
+              wide screens; docs with wide tables get a wider column (--mhtml-wide-width);
+              heading-less prose such as transcripts gets a narrow reading column and the
+              file name as its title.
     lists     every item "Label: value" (or **Label**：value) -> property grid (ul.kv);
               3-8 short flat items -> cards (ul.cards, ol.cards.steps); long numbered points
               with bold leads -> numbered panels (ol.findings).
@@ -132,8 +133,9 @@ ADAPTIVE PRESENTATION (on by default; --no-enhance or `enhance = false` turns it
 CONTENT-ONLY MODE
   With --content-only or content_only = true, the page uses browser styling and contains only
   the document. Tables, links and images keep their HTML structure. Task markers become text,
-  formulas and Mermaid stay as source, and HTML is sanitized. The mode overrides themes,
-  CSS, the TOC, adaptive presentation, highlighting, math, Mermaid and raw HTML passthrough.
+  formulas and Mermaid stay as source, and HTML is sanitized. Alerts become plain quotes without
+  their label: write "Warning" into the text when it matters. The mode overrides themes, CSS,
+  the TOC, adaptive presentation, highlighting, math, Mermaid and raw HTML passthrough.
   A relative --base resolves from the output folder, or the working folder with stdout.
   Use --no-content-only to restore regular output for one run.
 
@@ -162,6 +164,7 @@ SECURITY
   Themes are trusted: style.css, page.html, header.html and footer.html are embedded as-is,
   scripts included, so read a theme before you use it. Element templates are sanitized with
   the Markdown; tags or attributes that would be dropped are reported.
+  An inlined CSS file leaves its file name in the page (data-source), never its folder.
   Custom CSS from files is embedded as-is; values for --accent/--width/--font/--font-size must
   be plain CSS values (no braces, semicolons or angle brackets).
   Mermaid SVGs are sanitized before they are inserted: scripts, event handlers and javascript:
@@ -172,11 +175,14 @@ TROUBLESHOOTING
   "same file as INPUT"             OUTPUT and INPUT are the same path. Choose another OUTPUT.
   "failed to write ..."            The OUTPUT folder does not exist. Create it first.
   Images missing in the output     Relative paths resolve next to the OUTPUT file. Put the HTML
-                                   next to the images, use absolute URLs, or pass --base.
+                                   next to the images, use absolute URLs, or pass --base. To
+                                   send only the .html, use data: addresses (see LIMITS).
   Raw HTML / script / iframe gone  It was sanitized. Use --unsafe-html only for trusted content.
   Code block has no colors         Add a language after the opening fence (```rust); unknown
                                    languages and `text` stay plain.
-  Formula shown as red code        Unsupported LaTeX; the error is in the element's title.
+  Formula shown as red code        Invalid LaTeX; the error is in the element's title.
+  "[PARSE ERROR: ...]" in a page   Unsupported or unfinished LaTeX command in a formula.
+  "piped into stdin but INPUT"     Stdin carries data, as in a `while read` loop. Add </dev/null.
   Diagram stays a code block       JavaScript is off or the Mermaid source is invalid; the
                                    error appears above the source.
   Look differs from expectations   A config file is active: use --no-config to ignore it.

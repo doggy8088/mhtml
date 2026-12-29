@@ -64,7 +64,7 @@ fn main() -> Result<()> {
     let input = cli.input.as_deref().unwrap_or("-");
 
     if let Some(out) = cli.output.as_deref() {
-        refuse_to_overwrite_input(input, out)?;
+        refuse_to_overwrite_markdown(input, out)?;
     }
 
     let source = read_input(input)?;
@@ -186,18 +186,31 @@ fn missing_input() -> ! {
         .exit()
 }
 
-/// Writing the HTML over the Markdown file it was made from would destroy the
-/// source, and a mistyped OUTPUT is an easy mistake (especially in scripts).
-fn refuse_to_overwrite_input(input: &str, output: &Path) -> Result<()> {
-    if input == "-" || output == Path::new("-") {
+/// Writing the HTML over a Markdown file would destroy it, and a mistyped
+/// OUTPUT is an easy mistake: `mhtml a.md a.md`, or `mhtml *.md` in a folder
+/// with two files.
+fn refuse_to_overwrite_markdown(input: &str, output: &Path) -> Result<()> {
+    const MARKDOWN: [&str; 6] = ["md", "markdown", "mdown", "mkd", "mkdn", "mdx"];
+    if output == Path::new("-") {
         return Ok(());
     }
     // canonicalize needs the file to exist; a missing OUTPUT cannot be the input.
-    if let (Ok(i), Ok(o)) = (fs::canonicalize(input), fs::canonicalize(output))
+    if input != "-"
+        && let (Ok(i), Ok(o)) = (fs::canonicalize(input), fs::canonicalize(output))
         && i == o
     {
         bail!(
             "OUTPUT ({}) is the same file as INPUT; refusing to overwrite the Markdown source",
+            output.display()
+        );
+    }
+    if let Some(extension) = output.extension().and_then(|e| e.to_str())
+        && MARKDOWN.iter().any(|md| extension.eq_ignore_ascii_case(md))
+    {
+        bail!(
+            "OUTPUT ({}) has a Markdown file name; refusing to write HTML to it. \
+             mhtml converts one INPUT per run: name an .html file as OUTPUT, \
+             and run mhtml once for each Markdown file",
             output.display()
         );
     }

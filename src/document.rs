@@ -66,7 +66,7 @@ pub struct Options {
     /// Stylesheets, emitted last so they win the cascade.
     pub extra_css: Vec<CssSource>,
 
-    /// Insert a table of contents before the content.
+    /// Insert a table of contents after the first H1 (at the top without one).
     pub toc: bool,
     /// Heading shown above the table of contents.
     pub toc_title: String,
