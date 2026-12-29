@@ -14,7 +14,7 @@ description: Convert Markdown to a polished single-file HTML page with the `mhtm
 
 These go wrong most often, and mostly without a warning:
 
-- **One input, one output**: always give the output path, ending in `.html`. Without it a browser opens. The second path is always overwritten, so `mhtml a.md b.md` or `mhtml *.md` can replace a Markdown file with HTML.
+- **One input, one output**: always give the output path, ending in `.html`. Without it a browser opens. The output is overwritten without asking; in 0.7.0 and older that includes Markdown files, so `mhtml a.md b.md` or `mhtml *.md` replaces one with HTML.
 - **Local images stay links**: when the HTML file travels alone (mail, chat, upload), put the images in the Markdown as `data:image/png;base64,...` addresses, in a copy if the original should stay readable.
 - **One file per run**: for a folder, loop over the files, create the output folders and copy the images. Links to other `.md` files are kept as written, so point them at the `.html` files. In a `while read` loop add `</dev/null` to the `mhtml` call.
 - **Math and diagram mistakes exit 0**: search the HTML for `math-error`, `PARSE ERROR` and formulas left as `$...$` text. Diagrams are drawn in the browser, so look at the page when they matter.

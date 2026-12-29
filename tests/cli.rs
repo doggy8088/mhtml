@@ -868,6 +868,43 @@ fn refuses_to_overwrite_the_input_file() {
     assert_eq!(fs::read_to_string(&md).unwrap(), "# keep me\n");
 }
 
+/// `mhtml a.md b.md`, or a glob that matches two files, is a mistake: the second
+/// Markdown file must survive it.
+#[test]
+fn refuses_to_write_html_to_a_markdown_file_name() {
+    let dir = Scratch::new("md-output");
+    let md = dir.file("a.md", "# A\n");
+    for name in ["b.md", "B.MD", "c.markdown", "d.mdx"] {
+        let other = dir.file(name, "# keep me\n");
+        let res = bin()
+            .arg("--no-config")
+            .args([&md, &other])
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert_eq!(res.status.code(), Some(1), "{name}: {}", stderr(&res));
+        assert!(res.stdout.is_empty());
+        assert!(stderr(&res).contains("one INPUT"), "{}", stderr(&res));
+        assert_eq!(fs::read_to_string(&other).unwrap(), "# keep me\n");
+    }
+
+    // Also from stdin, and when the file does not exist yet.
+    let new = dir.path().join("new.md");
+    let res = run_with_stdin(&["--no-config", "-", new.to_str().unwrap()], "# A\n");
+    assert_eq!(res.status.code(), Some(1), "{}", stderr(&res));
+    assert!(!new.exists());
+
+    // Only the last extension counts.
+    let html = dir.path().join("a.md.html");
+    let res = bin()
+        .arg("--no-config")
+        .args([&md, &html])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(res.status.success(), "{}", stderr(&res));
+}
+
 /// A shared page must not tell where its author keeps files, and its bytes must
 /// not depend on how a path was typed.
 #[test]

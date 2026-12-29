@@ -21,9 +21,9 @@ RULES OF THUMB FOR AGENTS
      the theme, CSS, language and more. For project settings, commit a config file and pass
      --config <FILE> instead (not both); paths inside it are relative to that file.
      Another mhtml version may give other bytes: pin it, e.g. `npx -y mhtml-cli@<VERSION>`.
-  3. Name exactly one INPUT and one OUTPUT, and spell out .html: the second path is always
-     overwritten without asking, so `mhtml a.md b.md` (or a glob matching two files) replaces
-     b.md with HTML. The OUTPUT folder must exist. OUTPUT may not be the same file as INPUT.
+  3. Name exactly one INPUT and one OUTPUT, and spell out .html. OUTPUT is overwritten without
+     asking, and its folder must exist. mhtml refuses to write to the INPUT file or to a
+     Markdown file name, so `mhtml a.md b.md` (or a glob matching two files) exits 1.
   4. Check the result by exit code, not by parsing stderr (see OUTPUT CONTRACT).
   5. Piping without INPUT (`cat a.md | mhtml`) is preview mode only; to write a file or stdout use
      `-` as INPUT (`cat a.md | mhtml - out.html`). Bare `mhtml` waits for stdin to close.
