@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import en from '../locales/en.mjs';
 import zh from '../locales/zh-TW.mjs';
-import { DIST, ORIGIN, THEMES } from '../paths.mjs';
+import { DIST, ORIGIN, ROOT, THEMES } from '../paths.mjs';
 import { fileName } from '../src/assets/js/playground.js';
 
 const pages = { 'index.html': zh, 'en/index.html': en };
@@ -62,6 +62,13 @@ for (const [file, text] of Object.entries(pages)) {
       for (const [, id] of code.matchAll(/(?:getElementById|\$)\('([\w-]+)'\)/g)) assert.ok(ids.has(id), `${script}: ${id}`);
       for (const [, key] of code.matchAll(/strings\.(\w+)/g)) assert.ok(key in text.strings, `${script}: ${key}`);
     }
+  });
+
+  test(`${file}: the skill it tells agents to install is in this repository`, () => {
+    const [, repository, name] = html.match(/npx skills add (\S+) <span>--skill ([\w-]+)/);
+    const path = `skills/${name}/SKILL.md`;
+    assert.match(readFileSync(`${ROOT}/${path}`, 'utf8'), new RegExp(`^---\nname: ${name}\n`));
+    assert.ok(attributes(html, 'href').includes(`https://github.com/${repository}/blob/main/${path}`));
   });
 
   test(`${file}: no template leftovers`, () => assert.doesNotMatch(html, /\{\{|undefined/));

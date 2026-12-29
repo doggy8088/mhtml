@@ -86,6 +86,18 @@ export default {
     ['mhtml --help', 'The full guide, written for AI agents too'],
   ],
 
+  agentsTitle: 'Hand it to your AI agent',
+  agentsLead: 'Install the mhtml skill and ask in your own words. Your agent will know when to use mhtml, how to use it and what tends to go wrong.',
+  agentsInstall: 'Install the skill in your project folder',
+  agentsNote: 'Add <code>-g</code> at the end to have it in every project. It installs for Claude Code, Codex, Cursor and other agents.',
+  agentsMore: '<a href="https://github.com/doggy8088/mhtml/blob/main/skills/mhtml/SKILL.md">Read the skill</a>. Rather not install it? Ask your agent to read <code>mhtml --help</code> first.',
+  agentsAskTitle: 'What you can say',
+  agentsAsks: [
+    ['Turn report.md into a web page I can email', 'Puts the images from your computer into the text first, then makes one HTML file to send.'],
+    ['Make it look like an airmail letter, with a table of contents', 'Finds <code>--theme airmail</code> and <code>--toc</code> in <code>mhtml --help</code> and makes the page again.'],
+    ['Convert the whole docs folder to HTML', 'Converts the files one by one and points the links between them at the HTML files.'],
+  ],
+
   footerCredit: '. Released under the <a href="https://github.com/doggy8088/mhtml/blob/main/LICENSE">MIT license</a>.',
   footerSource: 'Source code',
   footerIssues: 'Report a problem',
