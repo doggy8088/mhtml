@@ -89,3 +89,15 @@ make extension-pack
 - `make site-test` 會比對 [WebAssembly 與 CLI 的 HTML](../site/test/converter.test.mjs)。`make check` 執行 Rust、npm 包裝程式與版本腳本的測試。
 - `make extension-pack` 會在 `extension/dist/` 產生 `mhtml-chrome.zip`、`mhtml-edge.zip`、`mhtml-firefox.zip`、`mhtml-safari.zip`。這些 ZIP 未簽署。更新後，重新載入擴充功能並重新整理網頁。
 - 在安裝 Xcode 的 Mac 執行 `make extension-safari`，可用 [Apple 的封裝工具](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 產生 `target/safari/mhtml/mhtml.xcodeproj`，其中包含 macOS 和 iOS 主程式。專案直接參照建置目錄，重跑指令會保留既有專案。新增檔案後需在 Xcode 確認資源清單。要正式散布，需另設發行者、Bundle ID 和簽署。
+
+* * *
+
+## 準備 Chrome 線上應用程式商店資料
+
+在專案根目錄執行 `make extension-cws`。這會建置並測試擴充功能，使用 `zip` 和 `unzip` 封裝及驗證檔案，並用 mhtml 將[商店文案與審查資料](../CHROMEWEBSTORE.md)轉為可離線複製的填表頁。整個流程不會登入商店、上傳或送審。
+
+1. 開啟 `target/chrome-web-store/<版本>/index.html`。各欄純文字放在 `fields/`，圖片放在 `graphics/`，首頁與政策預覽放在 `public/extension/`。
+2. **只有 `mhtml-chrome-<版本>.zip` 供商店上傳。** `package-contents.txt` 列出其中的檔案。上層的 `mhtml-<版本>-cws-kit.zip` 包含整份上架資料，供交接使用。
+3. [網站建置](../site/build.mjs)會從[首頁原稿](../site/content/extension.zh-TW.md)和[隱私權政策](PRIVACY.md)產生公開頁面。網站發布後，請用未登入的瀏覽器確認商店所填網址都可閱讀。
+
+需要更新宣傳圖或截圖時，先依上方說明安裝 Playwright Chromium，再執行 `make extension-cws-images`。這會使用全新設定檔開啟公開的 README，並以自製筆記示範排版。請檢視新圖片，再執行 `make extension-cws` 重新封裝。

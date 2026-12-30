@@ -74,6 +74,23 @@ for (const [file, text] of Object.entries(pages)) {
   test(`${file}: no template leftovers`, () => assert.doesNotMatch(html, /\{\{|undefined/));
 }
 
+test('the extension homepage links directly to a static privacy policy', () => {
+  for (const file of Object.keys(pages)) assert.ok(attributes(read(file), 'href').includes('/extension/'));
+  const home = read('extension/index.html');
+  const policy = read('extension/privacy/index.html');
+  assert.ok(attributes(home, 'href').includes('./privacy/'));
+  assert.deepEqual(attributes(home, 'src').sort(), ['./options.png', './reader.png']);
+  for (const src of attributes(home, 'src')) assert.ok(existsSync(DIST + '/extension/' + src), src);
+  for (const html of [home, policy]) {
+    assert.match(html, /<html lang="zh-TW"/);
+    assert.match(html, /<h1 [^>]*>mhtml/);
+    assert.doesNotMatch(html, /<script|<iframe|<form|\ssrc="https?:/);
+    assert.ok(attributes(html, 'href').includes('https://github.com/doggy8088/mhtml/issues'));
+  }
+  assert.match(policy, /隱私權政策/);
+  assert.ok(attributes(policy, 'href').includes('https://developer.chrome.com/docs/webstore/program-policies/limited-use'));
+});
+
 test('both languages have the same script texts, with the same blanks', () => {
   const blanks = (text) => [...text.matchAll(/\{\w+\}/g)].map(String).sort();
   assert.deepEqual(Object.keys(zh.strings), Object.keys(en.strings));

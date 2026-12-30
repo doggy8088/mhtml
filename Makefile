@@ -10,7 +10,7 @@ BUILTIN_THEMES := auto $(filter-out default,$(sort $(patsubst assets/themes/%/st
 SHOTS ?= $(filter-out auto,$(BUILTIN_THEMES))
 
 .PHONY: help build release run preview example themes themes-builtin themes-custom screenshots site site-wasm site-serve site-test site-images test test-rust test-npm fmt fmt-check lint check \
-        extensions extension-test extension-browser-test extension-pack extension-safari \
+        extensions extension-test extension-browser-test extension-pack extension-safari extension-cws extension-cws-images \
         install uninstall npm-pack bump version version-check tag clean
 
 CARGO ?= cargo
@@ -111,6 +111,12 @@ extension-pack: extensions ## Create a separate ZIP archive per browser
 	@for browser in chrome edge firefox safari; do \
 		(cd extension/dist/$$browser && zip -q -X -r -FS "../mhtml-$$browser.zip" .) || exit 1; \
 	done
+
+extension-cws: extension-test site ## Prepare the Chrome Web Store package, listing, images and public pages locally
+	node extension/cws/prepare.mjs
+
+extension-cws-images: extensions ## Refresh the store artwork and captures (needs Playwright Chromium and public GitHub)
+	node extension/cws/capture.mjs
 
 extension-safari: extensions ## Generate the Safari host apps for macOS and iOS (requires Xcode)
 	@if [ ! -d target/safari/mhtml ]; then \

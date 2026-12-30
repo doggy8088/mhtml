@@ -68,6 +68,8 @@ for (const browser of ['chrome', 'edge', 'firefox', 'safari']) {
   // Use the same drawings for the options page's six theme cards.
   writeFileSync(out + '/art.css', ':root[data-mhtml-reader] {\n' + art.join('\n') + '\n}\n' + read(dir + 'src/art.css'));
   cpSync(dir + 'icons', out + '/icons', { recursive: true });
+  // The Web Store uses the 128px package icon with a 16px transparent inset.
+  if (browser === 'chrome') cpSync(dir + 'cws/images/icon-128.png', out + '/icons/icon-128.png');
   cpSync(SITE + '/static/icons/icon-32.png', out + '/icons/icon-32.png');
   cpSync(SITE + '/static/favicon.svg', out + '/icons/logo.svg');
   cpSync(SITE + '/src/assets/fonts', out + '/fonts', { recursive: true });
