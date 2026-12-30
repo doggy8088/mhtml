@@ -12,6 +12,7 @@ export default {
   navInside: '檔案內容',
   navThemes: '主題',
   navInstall: '安裝',
+  navReader: '擴充功能',
   navAgents: 'AI agent',
   otherLang: 'English',
   otherLangCode: 'en',
@@ -101,6 +102,7 @@ export default {
 
   footerCredit: '，以 <a href="https://github.com/doggy8088/mhtml/blob/main/LICENSE">MIT 授權</a>釋出。',
   footerReader: '瀏覽器擴充功能',
+  footerPrivacy: '隱私權政策',
   footerSource: '原始碼',
   footerIssues: '回報問題',
   footerChanges: '變更紀錄',

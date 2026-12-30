@@ -2,7 +2,7 @@
 
 **0.8.0 是本機草稿，尚未送審。** 上傳時只選 `mhtml-chrome-0.8.0.zip`。完整資料包另含圖片、政策與填表說明，請勿整包上傳。
 
-**送審前先公開擴充功能首頁與隱私權政策。** 兩個預定網址在 2026 年 12 月 30 日檢查時均回傳 HTTP 404。請先核對[首頁內容](site/content/extension.zh-TW.md)與[隱私權政策](extension/PRIVACY.md)，公開後用未登入視窗確認兩頁都可直接閱讀。
+**送審前請核對網站內容。** 檢查[擴充功能首頁](site/src/extension.html)與[隱私權政策](extension/PRIVACY.md)，再用未登入的瀏覽器確認下方兩個公開網址都能直接閱讀。
 
 * * *
 
@@ -171,7 +171,7 @@ No account, payment or API key is needed. The interface is in Traditional Chines
 ### 送審清單
 
 1. 在專案根目錄執行 `make extension-cws`。開啟 `target/chrome-web-store/0.8.0/index.html`，核對上傳檔案、圖片與文案。執行 `make extension-browser-test site-test` 驗證閱讀器和網站。
-2. 公開網站後，確認 [首頁](https://mhtml.gh.miniasp.com/extension/) 與 [政策](https://mhtml.gh.miniasp.com/extension/privacy/) 都能直接開啟，且從首頁按一次即可讀到政策。不要把本機檔案路徑貼入後台。
+2. 用未登入的視窗確認[首頁](https://mhtml.gh.miniasp.com/extension/)與[政策](https://mhtml.gh.miniasp.com/extension/privacy/)都能直接開啟，且從首頁按一次即可讀到政策。不要把本機檔案路徑貼入後台。
 3. 在[帳號頁](https://developer.chrome.com/docs/webstore/set-up-account)確認發行者與聯絡信箱。初次使用時先完成[開發人員註冊](https://developer.chrome.com/docs/webstore/register)。
 4. 依[上傳說明](https://developer.chrome.com/docs/webstore/publish)操作。首次上架選 Add new item。若已有項目，先確認 0.8.0 高於該項目曾上傳的版本，再從原項目上傳新套件，避免建立重複項目。
 5. 填入 Store listing、Privacy、Distribution 和適用的 Test instructions 欄位並儲存。預覽商店頁，核對宣告、網址與圖片順序。發行者確認後才按 Submit for Review，檢查自動發布選項再送出。

@@ -1,29 +1,49 @@
 // Checks the built pages: nothing missing, nothing left over, nothing foreign.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import en from '../locales/en.mjs';
 import zh from '../locales/zh-TW.mjs';
-import { DIST, ORIGIN, ROOT, THEMES } from '../paths.mjs';
+import { DIST, MHTML, ORIGIN, READER_IMAGES, ROOT, THEMES } from '../paths.mjs';
 import { fileName } from '../src/assets/js/files.js';
 
 const pages = { 'index.html': zh, 'en/index.html': en };
+const extensionPages = ['extension/index.html', 'extension/privacy/index.html'];
 const read = (file) => readFileSync(`${DIST}/${file}`, 'utf8');
 const attributes = (html, name) => [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((match) => match[1]);
 
-for (const [file, text] of Object.entries(pages)) {
+for (const file of [...Object.keys(pages), ...extensionPages]) {
   const html = read(file);
 
   test(`${file}: every local file and #part it links to exists`, () => {
-    const ids = new Set(attributes(html, 'id'));
+    const ids = attributes(html, 'id');
+    assert.equal(new Set(ids).size, ids.length, 'duplicate element id');
+    for (const id of [...attributes(html, 'aria-controls'), ...attributes(html, 'aria-labelledby')]) {
+      assert.ok(ids.includes(id), id);
+    }
     for (const link of [...attributes(html, 'href'), ...attributes(html, 'src')]) {
-      if (link.startsWith('#')) assert.ok(ids.has(link.slice(1)), link);
-      else if (link.startsWith('/')) {
-        const path = link.replace(/\?.*$/, '');
-        assert.ok(existsSync(DIST + (path.endsWith('/') ? `${path}index.html` : path)), link);
-      } else assert.match(link, /^https:\/\//);
+      const url = new URL(link, `${ORIGIN}/${file}`);
+      assert.equal(url.protocol, 'https:', link);
+      if (url.origin !== ORIGIN) continue;
+      const path = url.pathname.slice(1);
+      const target = !path || path.endsWith('/') ? path + 'index.html' : path;
+      assert.ok(existsSync(`${DIST}/${target}`), link);
+      if (url.hash) assert.ok(attributes(read(target), 'id').includes(decodeURIComponent(url.hash.slice(1))), link);
     }
   });
+
+  test(`${file}: loads nothing from other sites`, () => {
+    const loaded = [...html.matchAll(/<(?:script|img|iframe)[^>]*\ssrc="([^"]*)"|<link rel="(?:stylesheet|preload|icon|manifest|apple-touch-icon)"[^>]*href="([^"]*)"/g)];
+    assert.ok(loaded.length > 5);
+    for (const [, src, href] of loaded) assert.equal(new URL(src ?? href, ORIGIN).origin, ORIGIN);
+  });
+
+  test(`${file}: no template leftovers`, () => assert.doesNotMatch(html, /\{\{|undefined/));
+}
+
+for (const [file, text] of Object.entries(pages)) {
+  const html = read(file);
 
   test(`${file}: pictures have a description and their real size`, () => {
     const pictures = [...html.matchAll(/<img class="picture"[^>]*>/g)].map(([tag]) => tag);
@@ -36,12 +56,6 @@ for (const [file, text] of Object.entries(pages)) {
       assert.equal(webp.toString('latin1', 12, 16), 'VP8X', src);
       assert.deepEqual([webp.readUIntLE(24, 3) + 1, webp.readUIntLE(27, 3) + 1], [Number(width), Number(height)], src);
     }
-  });
-
-  test(`${file}: loads nothing from other sites`, () => {
-    const loaded = [...html.matchAll(/<(?:script|img|iframe)[^>]*\ssrc="([^"]*)"|<link rel="(?:stylesheet|preload|icon|manifest)"[^>]*href="([^"]*)"/g)];
-    assert.ok(loaded.length > 5);
-    for (const [, src, href] of loaded) assert.match(src ?? href, /^\//);
   });
 
   test(`${file}: head describes the page`, () => {
@@ -70,24 +84,65 @@ for (const [file, text] of Object.entries(pages)) {
     assert.match(readFileSync(`${ROOT}/${path}`, 'utf8'), new RegExp(`^---\nname: ${name}\n`));
     assert.ok(attributes(html, 'href').includes(`https://github.com/${repository}/blob/main/${path}`));
   });
-
-  test(`${file}: no template leftovers`, () => assert.doesNotMatch(html, /\{\{|undefined/));
 }
 
-test('the extension homepage links directly to a static privacy policy', () => {
-  for (const file of Object.keys(pages)) assert.ok(attributes(read(file), 'href').includes('/extension/'));
-  const home = read('extension/index.html');
-  const policy = read('extension/privacy/index.html');
-  assert.ok(attributes(home, 'href').includes('./privacy/'));
-  assert.deepEqual(attributes(home, 'src').sort(), ['./options.png', './reader.png']);
-  for (const src of attributes(home, 'src')) assert.ok(existsSync(DIST + '/extension/' + src), src);
-  for (const html of [home, policy]) {
-    assert.match(html, /<html lang="zh-TW"/);
-    assert.match(html, /<h1 [^>]*>mhtml/);
-    assert.doesNotMatch(html, /<script|<iframe|<form|\ssrc="https?:/);
+test('extension pages share the site layout without loading the playground', () => {
+  const home = read('index.html');
+  const shared = [
+    /<link rel="stylesheet" href="\/assets\/site\.css\?v=\w+">/,
+    /<a class="brand".*?<\/a>/,
+    /<button [^>]*id="scheme".*?<\/button>/s,
+    /<footer class="site-footer">.*?<\/footer>/s,
+  ];
+  const scripts = (html) => html.match(/<script\b[^>]*>.*?<\/script>/gs);
+  const headerScripts = scripts(home).filter((tag) => !tag.includes('type='));
+  assert.equal(headerScripts.length, 2);
+  for (const file of extensionPages) {
+    const html = read(file);
+    const path = '/' + file.replace('index.html', '');
+    for (const block of shared) assert.ok(html.includes(home.match(block)[0]), String(block));
+    assert.deepEqual(scripts(html), headerScripts);
+    assert.match(html, /<html lang="zh-Hant-TW">/);
+    assert.equal(html.match(/<h1\b/g).length, 1);
+    assert.doesNotMatch(html, /<iframe|<form|\.wasm|rel="alternate"/);
+    assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${path}">`));
+    assert.ok(html.includes(`href="${path}" aria-current="page"`));
+    assert.ok(read('sitemap.xml').includes(`<loc>${ORIGIN}${path}</loc>`));
     assert.ok(attributes(html, 'href').includes('https://github.com/doggy8088/mhtml/issues'));
   }
-  assert.match(policy, /隱私權政策/);
+});
+
+test('the help page shows the packaged extension screenshots with a keyboard-accessible picker', () => {
+  const html = read('extension/index.html');
+  const choices = attributes(html, 'aria-controls');
+  assert.deepEqual(choices, ['majolica', 'night-market', 'dark']);
+  assert.equal(html.match(/<input type="radio"[^>]* checked/g).length, 1);
+  for (const name of Object.keys(READER_IMAGES)) {
+    const tag = html.match(/<img [^>]+>/g).find((img) => img.includes(`src="./${name}?v=`));
+    assert.ok(tag && attributes(tag, 'alt')[0].length > 10, name);
+    const png = readFileSync(`${DIST}/extension/${name}`);
+    assert.deepEqual(['width', 'height'].map((key) => Number(attributes(tag, key)[0])),
+      [png.readUInt32BE(16), png.readUInt32BE(20)]);
+    assert.ok(attributes(html, 'href').includes('./' + name));
+  }
+});
+
+test('the privacy policy is one click away and includes all sections and disclosures', () => {
+  for (const file of [...Object.keys(pages), ...extensionPages]) {
+    const links = attributes(read(file), 'href');
+    assert.ok(links.includes('/extension/'));
+    assert.ok(links.includes('/extension/privacy/'));
+  }
+  const policy = read('extension/privacy/index.html');
+  const document = execFileSync(MHTML, [`${ROOT}/extension/PRIVACY.md`, '-', '--no-config', '--content-only'], { encoding: 'utf8' });
+  const text = (page) => page.match(/<main\b[^>]*>(.*?)<\/main>/s)[1]
+    .replace(/<nav\b.*?<\/nav>/s, '').replace(/<[^>]+>|\s+/g, '');
+  assert.equal(text(policy), text(document), 'the site must preserve all policy text');
+  const toc = policy.match(/<nav class="toc".*?<\/nav>/s)[0];
+  const headings = [...document.matchAll(/<h2 id="([^"]+)"/g)].map(([, id]) => '#' + id);
+  assert.deepEqual(attributes(toc, 'href'), headings);
+  assert.match(policy, /<table>.*?剪貼簿與下載檔.*?<\/table>/s);
+  assert.match(policy, /文件在你的瀏覽器內轉換/);
   assert.ok(attributes(policy, 'href').includes('https://developer.chrome.com/docs/webstore/program-policies/limited-use'));
 });
 
@@ -102,7 +157,7 @@ test('there is a demo page for every theme and language', () => {
 });
 
 test('scripts, styles and the converter share one address key, so versions never mix', () => {
-  const files = ['index.html', 'en/index.html', ...readdirSync(`${DIST}/assets/js`).map((name) => `assets/js/${name}`)];
+  const files = [...Object.keys(pages), ...extensionPages, ...readdirSync(`${DIST}/assets/js`).map((name) => `assets/js/${name}`)];
   const all = files.map(read).join('\n');
   const keys = [...all.matchAll(/(?:\.js|\.css|\.wasm)\?v=(\w*)/g)].map((match) => match[1]);
   assert.match(keys[0], /^[0-9a-f]{10}$/);

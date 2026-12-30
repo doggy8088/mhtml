@@ -30,7 +30,7 @@ function cli(markdown, ...args) {
   return execFileSync(MHTML, ['-', '-', '--no-config', ...args], { input: markdown, encoding: 'utf8', maxBuffer: 1 << 26 });
 }
 
-for (const path of [...documents, 'README.md', 'README.en.md', 'CHANGELOG.md']) {
+for (const path of [...documents, 'README.md', 'README.en.md', 'CHANGELOG.md', 'extension/PRIVACY.md']) {
   test(`${path} matches the command line in every theme`, () => {
     const markdown = sameColors(readFileSync(`${ROOT}/${path}`, 'utf8'));
     for (const theme of THEMES) {

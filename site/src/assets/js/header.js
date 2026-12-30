@@ -1,6 +1,6 @@
 // Light/dark switch. No stored value means "follow the system"; switching back
 // to what the system uses removes the stored value again.
-// The inline script in index.html applies the stored value before first paint.
+// The inline script in layout.html applies the stored value before first paint.
 
 const KEY = 'mhtml-scheme';
 const root = document.documentElement;
@@ -15,7 +15,7 @@ function apply(scheme) {
   }
 }
 
-export function setUpScheme() {
+function setUpScheme() {
   const button = document.getElementById('scheme');
   button.hidden = false;
   apply(root.dataset.scheme);
@@ -35,3 +35,20 @@ export function setUpScheme() {
     if (key === KEY) apply(newValue === 'light' || newValue === 'dark' ? newValue : undefined);
   });
 }
+
+function setUpHeader() {
+  // The header has the color of the front page, and turns plain below it.
+  // One pixel more than its height: links to a section stop where the two just touch.
+  const header = document.getElementById('header');
+  new IntersectionObserver(([entry]) => {
+    header.classList.toggle('past-hero', !entry.isIntersecting);
+  }, {
+    rootMargin: `-${header.offsetHeight + 1}px 0px 0px`,
+  }).observe(document.getElementById('hero'));
+
+  // No fade while the page opens at a section further down.
+  addEventListener('load', () => setTimeout(() => header.classList.add('fades'), 300));
+}
+
+setUpScheme();
+setUpHeader();

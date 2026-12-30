@@ -12,6 +12,7 @@ export default {
   navInside: 'What’s inside',
   navThemes: 'Themes',
   navInstall: 'Install',
+  navReader: 'Extension',
   navAgents: 'AI agents',
   otherLang: '繁體中文',
   otherLangCode: 'zh-Hant-TW',
@@ -101,6 +102,7 @@ export default {
 
   footerCredit: '. Released under the <a href="https://github.com/doggy8088/mhtml/blob/main/LICENSE">MIT license</a>.',
   footerReader: 'Browser extension (中文)',
+  footerPrivacy: 'Extension privacy (中文)',
   footerSource: 'Source code',
   footerIssues: 'Report a problem',
   footerChanges: 'Changelog',

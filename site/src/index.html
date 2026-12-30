@@ -1,73 +1,3 @@
-<!doctype html>
-<html lang="{{lang}}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{title}}</title>
-<meta name="description" content="{{description}}">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="{{origin}}{{path}}">
-<link rel="alternate" hreflang="zh-Hant-TW" href="{{origin}}/">
-<link rel="alternate" hreflang="en" href="{{origin}}/en/">
-<link rel="alternate" hreflang="x-default" href="{{origin}}/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="mhtml">
-<meta property="og:locale" content="{{ogLocale}}">
-<meta property="og:title" content="{{title}}">
-<meta property="og:description" content="{{description}}">
-<meta property="og:url" content="{{origin}}{{path}}">
-<meta property="og:image" content="{{origin}}/og-{{code}}.png">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{ogAlt}}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{title}}">
-<meta name="twitter:description" content="{{description}}">
-<meta name="twitter:image" content="{{origin}}/og-{{code}}.png">
-<meta name="twitter:image:alt" content="{{ogAlt}}">
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#ffe14d" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1744" media="(prefers-color-scheme: dark)">
-<script>
-// Before the stylesheet, so the page never flashes in the wrong colors.
-try {
-  var scheme = localStorage.getItem('mhtml-scheme');
-  if (scheme === 'light' || scheme === 'dark') document.documentElement.dataset.scheme = scheme;
-} catch (error) { console.warn('Color scheme preference unavailable:', error); }
-</script>
-<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v={{build}}">
-<script type="application/ld+json">{{jsonld}}</script>
-<script type="application/json" id="strings">{{stringsJson}}</script>
-<script type="module" src="/assets/js/main.js?v={{build}}"></script>
-</head>
-<body>
-<a class="skip" href="#main">{{skip}}</a>
-
-<header class="site-header" id="header">
-  <div class="wrap">
-    <a class="brand" href="{{path}}"><img src="/favicon.svg" alt="" width="28" height="28">mhtml</a>
-    <nav aria-label="{{navLabel}}">
-      <a href="#try">{{navTry}}</a>
-      <a href="#inside" class="wide">{{navInside}}</a>
-      <a href="#themes" class="wide">{{navThemes}}</a>
-      <a href="#install" class="roomy">{{navInstall}}</a>
-      <a href="#agents" class="widest">{{navAgents}}</a>
-      <a href="https://github.com/doggy8088/mhtml" class="wide">GitHub</a>
-    </nav>
-    <a class="lang" href="{{otherPath}}" hreflang="{{otherLangCode}}" lang="{{otherLangCode}}">{{otherLang}}</a>
-    <button type="button" class="scheme" id="scheme" hidden>
-      <span class="when-light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="sr">{{toDark}}</span></span>
-      <span class="when-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span class="sr">{{toLight}}</span></span>
-    </button>
-  </div>
-</header>
-
 <main id="main">
   <section class="hero" id="hero" aria-labelledby="headline">
     <div class="wrap hero-text">
@@ -216,14 +146,6 @@ mhtml notes.md --theme corp</code></pre><button type="button" data-copy hidden>{
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <p>© {{year}} <a href="https://github.com/doggy8088" target="_blank" rel="noopener noreferrer">Will 保哥</a>{{footerCredit}}</p>
-    <p class="footer-links"><a href="/extension/" hreflang="zh-TW">{{footerReader}}</a><a href="https://github.com/doggy8088/mhtml">{{footerSource}}</a><a href="https://github.com/doggy8088/mhtml/issues">{{footerIssues}}</a><a href="https://github.com/doggy8088/mhtml/blob/main/CHANGELOG.md">{{footerChanges}}</a><a href="https://www.npmjs.com/package/mhtml-cli">npm</a><a href="https://crates.io/crates/mhtml">crates.io</a></p>
-    <p class="hint">{{footerThanks}}</p>
-  </div>
-</footer>
-
 <dialog id="dialog" aria-labelledby="dialog-title">
   <div class="dialog-bar">
     <h1 id="dialog-title"></h1>
@@ -233,5 +155,6 @@ mhtml notes.md --theme corp</code></pre><button type="button" data-copy hidden>{
   </div>
 </dialog>
 <p class="toast" id="toast" role="status"></p>
-</body>
-</html>
+<script type="application/ld+json">{{jsonld}}</script>
+<script type="application/json" id="strings">{{stringsJson}}</script>
+<script type="module" src="/assets/js/main.js?v={{build}}"></script>

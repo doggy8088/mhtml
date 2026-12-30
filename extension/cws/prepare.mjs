@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { DIST, MHTML, ORIGIN, ROOT } from '../../site/paths.mjs';
+import { dirname, posix } from 'node:path';
+import { DIST, MHTML, ORIGIN, READER_IMAGES, ROOT } from '../../site/paths.mjs';
 
 process.chdir(ROOT);
 const chrome = 'extension/dist/chrome';
@@ -62,7 +62,7 @@ function png(path, width, height, alpha) {
 for (const [size, file] of Object.entries(manifest.icons)) png(chrome + '/' + file, +size, +size);
 
 const links = new Map([
-  ['site/content/extension.zh-TW.md', 'public/extension/index.html'],
+  ['site/src/extension.html', 'public/extension/index.html'],
   ['extension/PRIVACY.md', 'public/extension/privacy/index.html'],
 ]);
 const artwork = { 'icon-128.png': [128, 128, true], 'promo-440.png': [440, 280, false], 'promo-1400.png': [1400, 560, false] };
@@ -95,12 +95,28 @@ assert.equal(fields.homepage, ORIGIN + '/extension/');
 assert.equal(fields['privacy-policy'], fields.homepage + 'privacy/');
 for (const [key, text] of Object.entries(fields)) add('fields/' + key + '.txt', text);
 
-// Use the site's tested output. Spell out the relative policy path so that
-// double-clicking the extracted guide also works without an HTTP server.
-const site = DIST + '/extension/';
-add('public/extension/index.html', readFileSync(site + 'index.html', 'utf8')
-  .replace('href="./privacy/"', 'href="./privacy/index.html"'));
-for (const file of ['privacy/index.html', 'reader.png', 'options.png']) add('public/extension/' + file, readFileSync(site + file));
+// The extracted previews share the site's styles and header. Resolve their
+// links on disk, leaving just the brand and online playground on the website.
+const pages = ['extension/index.html', 'extension/privacy/index.html'];
+const assets = [
+  'favicon.ico', 'favicon.svg', 'icons/icon-32.png', 'icons/apple-touch-icon.png',
+  'assets/site.css', 'assets/js/header.js', 'assets/images/inside.webp',
+  ...files.filter((file) => file.startsWith('fonts/')).map((file) => 'assets/' + file),
+  ...Object.keys(READER_IMAGES).map((file) => 'extension/' + file),
+];
+for (const file of assets) add('public/' + file, readFileSync(DIST + '/' + file));
+for (const page of pages) {
+  const html = readFileSync(DIST + '/' + page, 'utf8')
+    .replace(/<link rel="(?:manifest|preload)"[^>]*>\n/g, '')
+    .replace(/(href|src)="\/([^"]*)"/g, (_, attr, path) => {
+      const [, name, suffix] = path.match(/^([^?#]*)(.*)$/);
+      if (name === '' && attr === 'href') return `href="${ORIGIN}/${suffix}"`;
+      const file = name.endsWith('/') ? name + 'index.html' : name;
+      assert.ok(pages.includes(file) || assets.includes(file), 'Missing offline resource: ' + file);
+      return `${attr}="${posix.relative(posix.dirname(page), file)}${suffix}"`;
+    });
+  add('public/' + page, html);
+}
 
 const sheet = listing.replace(/\]\(([^)]+)\)/g, (link, path) => links.has(path) ? '](' + links.get(path) + ')' : link)
   .replace('`' + upload + '`', '[' + upload + '](' + upload + ')')

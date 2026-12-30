@@ -98,6 +98,6 @@ make extension-pack
 
 1. 開啟 `target/chrome-web-store/<版本>/index.html`。各欄純文字放在 `fields/`，圖片放在 `graphics/`，首頁與政策預覽放在 `public/extension/`。
 2. **只有 `mhtml-chrome-<版本>.zip` 供商店上傳。** `package-contents.txt` 列出其中的檔案。上層的 `mhtml-<版本>-cws-kit.zip` 包含整份上架資料，供交接使用。
-3. [網站建置](../site/build.mjs)會從[首頁原稿](../site/content/extension.zh-TW.md)和[隱私權政策](PRIVACY.md)產生公開頁面。網站發布後，請用未登入的瀏覽器確認商店所填網址都可閱讀。
+3. [網站建置](../site/build.mjs)會將[擴充功能首頁](../site/src/extension.html)和[隱私權政策](PRIVACY.md)套用[主站版型](../site/src/layout.html)。離線預覽也使用這套版型，請保留整個 `public/` 目錄。網站發布後，請用未登入的瀏覽器確認商店所填網址都可閱讀。
 
 需要更新宣傳圖或截圖時，先依上方說明安裝 Playwright Chromium，再執行 `make extension-cws-images`。這會使用全新設定檔開啟公開的 README，並以自製筆記示範排版。請檢視新圖片，再執行 `make extension-cws` 重新封裝。

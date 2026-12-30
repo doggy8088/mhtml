@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="{{origin}}{{path}}">
+{{alternateLinks}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mhtml">
+<meta property="og:locale" content="{{ogLocale}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{origin}}{{path}}">
+<meta property="og:image" content="{{origin}}{{ogImage}}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="{{ogWidth}}">
+<meta property="og:image:height" content="{{ogHeight}}">
+<meta property="og:image:alt" content="{{ogAlt}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:description" content="{{description}}">
+<meta name="twitter:image" content="{{origin}}{{ogImage}}">
+<meta name="twitter:image:alt" content="{{ogAlt}}">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#ffe14d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1744" media="(prefers-color-scheme: dark)">
+<script>
+// Before the stylesheet, so the page never flashes in the wrong colors.
+try {
+  var scheme = localStorage.getItem('mhtml-scheme');
+  if (scheme === 'light' || scheme === 'dark') document.documentElement.dataset.scheme = scheme;
+} catch (error) { console.warn('Color scheme preference unavailable:', error); }
+</script>
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v={{build}}">
+<script defer src="/assets/js/header.js?v={{build}}"></script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+
+<header class="site-header" id="header">
+  <div class="wrap">
+    <a class="brand" href="{{homePath}}"><img src="/favicon.svg" alt="" width="28" height="28">mhtml</a>
+{{navigation}}
+    <button type="button" class="scheme" id="scheme" hidden>
+      <span class="when-light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="sr">{{toDark}}</span></span>
+      <span class="when-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><span class="sr">{{toLight}}</span></span>
+    </button>
+  </div>
+</header>
+
+{{content}}
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© {{year}} <a href="https://github.com/doggy8088" target="_blank" rel="noopener noreferrer">Will 保哥</a>{{footerCredit}}</p>
+    <p class="footer-links"><a href="/extension/" hreflang="zh-TW">{{footerReader}}</a><a href="/extension/privacy/" hreflang="zh-TW">{{footerPrivacy}}</a><a href="https://github.com/doggy8088/mhtml">{{footerSource}}</a><a href="https://github.com/doggy8088/mhtml/issues">{{footerIssues}}</a><a href="https://github.com/doggy8088/mhtml/blob/main/CHANGELOG.md">{{footerChanges}}</a><a href="https://www.npmjs.com/package/mhtml-cli">npm</a><a href="https://crates.io/crates/mhtml">crates.io</a></p>
+    <p class="hint">{{footerThanks}}</p>
+  </div>
+</footer>
+</body>
+</html>

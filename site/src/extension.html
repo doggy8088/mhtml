@@ -1,0 +1,95 @@
+<main id="main" class="reader">
+  <section class="hero" id="hero" aria-labelledby="mhtml--markdown-閱讀器">
+    <div class="wrap contents">
+      <div class="reader-intro">
+        <h1 id="mhtml--markdown-閱讀器">在瀏覽器裡<br>閱讀 Markdown</h1>
+        <p class="lead">在 GitHub 或 Gist 按「美化版」，就能在新分頁切換主題、對照原文，或連同排版一起複製。</p>
+        <p class="hero-links">
+          <a class="button" href="https://github.com/doggy8088/mhtml/blob/main/extension/README.md#建置">查看安裝方式</a>
+          <a href="/#try">先試用網頁版</a>
+        </p>
+        <p class="browsers">支援 Chrome、Edge、Firefox 和 Safari</p>
+      </div>
+      <div class="result">
+        <div class="picker" role="radiogroup" aria-labelledby="picker-label">
+          <span id="picker-label">閱讀器畫面</span>
+          <label><input type="radio" name="view" value="majolica" aria-controls="majolica" checked><i class="swatch majolica"></i>花磚</label>
+          <label><input type="radio" name="view" value="night-market" aria-controls="night-market"><i class="swatch night-market"></i>夜市</label>
+          <label><input type="radio" name="view" value="dark" aria-controls="dark"><i class="swatch dark"></i>深色</label>
+        </div>
+        <a class="capture" id="majolica" href="./raw.png" title="放大花磚主題截圖">
+          <img src="./raw.png?v={{build}}" width="1280" height="800" alt="花磚主題下的手沖咖啡練習筆記，含沖煮流程圖與公式">
+        </a>
+        <a class="capture" id="night-market" href="./night-market.png" title="放大夜市主題截圖">
+          <img src="./night-market.png?v={{build}}" width="1280" height="800" loading="lazy" alt="夜市主題下的散步筆記，含可排序和匯出 CSV 的小吃清單">
+        </a>
+        <a class="capture" id="dark" href="./reader.png" title="放大深色主題截圖">
+          <img src="./reader.png?v={{build}}" width="1280" height="800" loading="lazy" alt="深色主題下的河濱單車紀錄，含表格、數學公式和上色的程式碼">
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="開啟第一份文件" aria-labelledby="open-title">
+    <div class="wrap contents">
+      <div>
+        <h2 id="open-title">開啟第一份文件</h2>
+        <dl class="usage">
+          <div>
+            <dt>GitHub 和 Gist</dt>
+            <dd>安裝後重新整理分頁，打開 <a href="https://github.com/doggy8088/mhtml/blob/main/README.md">mhtml 的 README</a>，按 Raw 左邊的「美化版」。Gist 裡每份 Markdown 都有自己的按鈕。</dd>
+          </div>
+          <div>
+            <dt>本機檔案或剪貼簿</dt>
+            <dd>按瀏覽器工具列的 mhtml 圖示，選「開啟 Markdown」。貼上文字或拖入檔案，再按「用閱讀器開啟」。</dd>
+          </div>
+          <div>
+            <dt>直接開啟 .md 網址</dt>
+            <dd>在偏好設定勾選「自動將原生 Markdown 轉成 mhtml 版本」，再開啟 <a href="https://raw.githubusercontent.com/doggy8088/mhtml/main/README.md">README 原始檔</a>。這項功能預設關閉，只處理路徑以 <code>.md</code> 結尾、以純文字或 Markdown 顯示的網頁。若網站直接下載檔案，請用「開啟 Markdown」讀取。</dd>
+          </div>
+        </dl>
+      </div>
+      <a class="capture" href="./github.png" title="放大 GitHub 截圖">
+        <img src="./github.png?v={{build}}" width="1280" height="800" loading="lazy" alt="GitHub 的 README 頁面，右上角 Raw 左側有美化版按鈕">
+      </a>
+    </div>
+  </section>
+
+  <section id="選擇閱讀主題" class="inside" aria-labelledby="theme-title">
+    <div class="wrap contents">
+      <div>
+        <h2 id="theme-title">選擇閱讀主題</h2>
+        <p class="intro">按工具列上的主題名稱，選擇跟隨系統、淺色、深色、航空信、花磚或夜市。</p>
+        <p>用兩側的箭頭逐一比較。焦點在主題選單時，也可以按 <kbd>←</kbd> 或 <kbd>→</kbd> 切換。表格會保留目前的排序和篩選條件。</p>
+        <p>mhtml 會記住你的選擇，同一個瀏覽器設定檔裡的其他預覽也會一起更新。想調整目錄、程式碼上色、數學公式或 Mermaid 圖表，可以在偏好設定裡查看效果。</p>
+      </div>
+      <a class="capture" href="./options.png" title="放大偏好設定截圖">
+        <img src="./options.png?v={{build}}" width="1280" height="800" loading="lazy" alt="偏好設定中的六款主題、文件顯示選項和航空信即時預覽">
+      </a>
+    </div>
+  </section>
+
+  <section id="複製或下載" aria-labelledby="share-title">
+    <div class="wrap contents">
+      <div>
+        <h2 id="share-title">複製或下載</h2>
+        <p class="intro">文件在瀏覽器裡轉換。分享前，請先檢查原文、連結與檔案路徑是否含有私人資訊。</p>
+        <img class="picture" src="/assets/images/inside.webp?v={{build}}" width="921" height="937" loading="lazy" alt="一份 HTML 文件包含流程圖、表格、程式碼和數學公式">
+      </div>
+      <dl class="parts">
+        <div>
+          <dt><span class="size">美化版</span>複製含排版的內容</dt>
+          <dd>按「複製」，貼到支援 HTML 的編輯器就能保留排版。貼到純文字編輯器則會得到完整的 Markdown。</dd>
+        </div>
+        <div>
+          <dt><span class="size">原文</span>只複製 Markdown</dt>
+          <dd>先按「顯示原文」，再按「複製」。貼到郵件或文件時，也只會貼上純文字。</dd>
+        </div>
+        <div>
+          <dt><span class="size">HTML</span>存成單一檔案</dt>
+          <dd>在閱讀器按「下載 HTML」。如果正在看自動排版的原始檔，請先按「另開閱讀器」。外部圖片仍可能需要網路連線。</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</main>

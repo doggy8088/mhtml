@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import en from './locales/en.mjs';
 import zh from './locales/zh-TW.mjs';
-import { DIST, MHTML, ORIGIN, ROOT, SITE, THEMES, WASM } from './paths.mjs';
+import { DIST, MHTML, ORIGIN, READER_IMAGES, ROOT, SITE, THEMES, WASM } from './paths.mjs';
 
 const locales = { 'zh-TW': zh, en };
 const version = readFileSync(`${ROOT}/Cargo.toml`, 'utf8').match(/^version = "(.+)"/m)[1];
@@ -61,18 +61,9 @@ cpSync(`${SITE}/static`, DIST, { recursive: true });
 cpSync(`${SITE}/src/assets`, `${DIST}/assets`, { recursive: true });
 cpSync(WASM, `${DIST}/assets/mhtml.wasm`);
 
-// Build the store's public help and privacy URLs from the maintained Markdown.
-// Both pages can be read without scripts, signing in or installing the extension.
 mkdirSync(`${DIST}/extension/privacy`, { recursive: true });
-for (const [source, page] of [
-  ['site/content/extension.zh-TW.md', 'index.html'],
-  ['extension/PRIVACY.md', 'privacy/index.html'],
-]) {
-  const html = execFileSync(MHTML, [`${ROOT}/${source}`, '-', '--no-config', '--lang', 'zh-TW', '--no-enhance']);
-  writeFileSync(`${DIST}/extension/${page}`, html);
-}
-for (const name of ['reader', 'options']) {
-  cpSync(`${ROOT}/docs/extension-${name}.png`, `${DIST}/extension/${name}.png`);
+for (const [name, file] of Object.entries(READER_IMAGES)) {
+  cpSync(`${ROOT}/${file}`, `${DIST}/extension/${name}`);
 }
 
 // Browsers keep assets for a while. Their addresses change with their content, so
@@ -81,13 +72,29 @@ const js = `${DIST}/assets/js`;
 const scripts = readdirSync(js).map((name) => `${js}/${name}`);
 const hash = createHash('sha256');
 const images = readdirSync(`${DIST}/assets/images`).map((name) => `${DIST}/assets/images/${name}`);
+for (const name of Object.keys(READER_IMAGES)) images.push(`${DIST}/extension/${name}`);
 for (const file of [...scripts, ...images, `${DIST}/assets/site.css`, WASM]) hash.update(readFileSync(file));
 const build = hash.digest('hex').slice(0, 10);
 for (const file of scripts) {
   writeFileSync(file, readFileSync(file, 'utf8').replace(/'\.{1,2}\/[\w-]+\.(?:js|wasm)(?=')/g, `$&?v=${build}`));
 }
 
-const template = readFileSync(`${SITE}/src/index.html`, 'utf8');
+// The homepages and the reader guides share a header, color preference and footer.
+const template = (name) => readFileSync(`${SITE}/src/${name}.html`, 'utf8').trimEnd();
+const layout = template('layout');
+function writePage(name, navigation, values) {
+  const data = { origin: ORIGIN, year: new Date().getFullYear(), build, ...values };
+  const page = render(layout, {
+    ...data,
+    navigation: render(template(navigation), data),
+    content: render(template(name), data),
+  });
+  writeFileSync(`${DIST}${data.path}index.html`, page + '\n');
+}
+
+const languages = Object.values(locales).map(({ lang, path }) => [lang, path]);
+const alternateLinks = [...languages, ['x-default', '/']].map(([lang, path]) =>
+  `<link rel="alternate" hreflang="${lang}" href="${ORIGIN}${path}">`).join('\n');
 for (const [code, text] of Object.entries(locales)) {
   for (const theme of THEMES) {
     // The front page shows these; search engines should not list them.
@@ -96,12 +103,14 @@ for (const [code, text] of Object.entries(locales)) {
   }
   const parts = anatomy(mhtml(`${SITE}/content/sample.${code}.md`, 'auto'));
   const part = (bytes, title, body) => `<div><dt><span class="size">${size(bytes)}</span>${title}</dt><dd>${body}</dd></div>`;
-  const page = render(template, {
+  writePage('index', 'home-nav', {
     ...text,
     code,
-    build,
-    origin: ORIGIN,
-    year: new Date().getFullYear(),
+    homePath: text.path,
+    alternateLinks,
+    ogImage: `/og-${code}.png`,
+    ogWidth: 1200,
+    ogHeight: 630,
     stringsJson: json(text.strings),
     jsonld: json({
       '@context': 'https://schema.org',
@@ -135,14 +144,56 @@ for (const [code, text] of Object.entries(locales)) {
     usageList: text.usage.map(([command, meaning]) => `<div><dt><code>${escape(command)}</code></dt><dd>${meaning}</dd></div>`).join('\n          '),
     agentsAskList: text.agentsAsks.map(([ask, result]) => `<div><dt><q>${escape(ask)}</q></dt><dd>${result}</dd></div>`).join('\n          '),
   });
-  writeFileSync(`${DIST}${text.path}index.html`, page);
 }
+
+// These two pages have no English counterpart. Both work without scripts.
+const reader = {
+  ...zh,
+  homePath: '/',
+  alternateLinks: '',
+  ogImage: '/extension/options.png',
+  ogAlt: 'mhtml 的閱讀主題、文件顯示選項與航空信預覽',
+  ogWidth: 1280,
+  ogHeight: 800,
+};
+writePage('extension', 'extension-nav', {
+  ...reader,
+  path: '/extension/',
+  title: 'mhtml — Markdown 閱讀器｜瀏覽器擴充功能',
+  description: '在 Chrome、Edge、Firefox 和 Safari 閱讀 GitHub、Gist 與本機 Markdown。切換閱讀主題、複製含排版的內容，或下載單一 HTML 檔案。',
+  guide: '',
+  readerCurrent: ' aria-current="page"',
+  privacyCurrent: '',
+});
+
+// Keep the policy text and its section links in one place. mhtml generates
+// the outline from the headings; the first rule separates the summary.
+const policy = execFileSync(MHTML, [
+  `${ROOT}/extension/PRIVACY.md`, '-', '--no-config', '--check', '--lang', 'zh-TW',
+  '--no-default-style', '--no-enhance', '--toc', '--toc-title', '本頁內容',
+], { encoding: 'utf8' });
+const parts = policy.match(/<main class="markdown-body">\s*<h1 id="([^"]+)">(.+?)<\/h1>\s*<nav class="toc">(.*?)<\/nav>\s*(.*?)<hr>(.*?)<\/main>/s);
+if (!parts) throw new Error('Expected a title, outline and summary before the first rule in extension/PRIVACY.md');
+const [, headingId, title, toc, summary, body] = parts;
+writePage('privacy', 'extension-nav', {
+  ...reader,
+  path: '/extension/privacy/',
+  title,
+  description: '說明 mhtml 瀏覽器擴充功能會讀取哪些資料、如何在本機儲存與移除資料，以及使用時瀏覽器會連線到哪些網站。',
+  guide: '/extension/',
+  readerCurrent: '',
+  privacyCurrent: ' aria-current="page"',
+  heading: title.replace(/^(.+)隱私權政策$/, '<span>$1</span>隱私權政策'),
+  headingId, toc, summary, body,
+});
 
 const today = new Date().toISOString().slice(0, 10);
 const alternates = Object.values(locales).map((text) => `<xhtml:link rel="alternate" hreflang="${text.lang}" href="${ORIGIN}${text.path}"/>`).join('');
 writeFileSync(`${DIST}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${Object.values(locales).map((text) => `  <url><loc>${ORIGIN}${text.path}</loc><lastmod>${today}</lastmod>${alternates}</url>`).join('\n')}
+  <url><loc>${ORIGIN}/extension/</loc><lastmod>${today}</lastmod></url>
+  <url><loc>${ORIGIN}/extension/privacy/</loc><lastmod>${today}</lastmod></url>
 </urlset>
 `);
 writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);

@@ -10,6 +10,7 @@ on:
     paths: &paths
       - site/**
       - extension/PRIVACY.md
+      - extension/cws/images/*.png
       - docs/extension-*.png
       - src/**
       - assets/**
