@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant-TW" data-mhtml-reader>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mhtml 偏好設定</title>
+  <link rel="icon" href="icons/logo.svg">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="art.css">
+  <script src="options.js" defer></script>
+</head>
+<body class="options">
+  <header class="app-bar">
+    <span class="brand"><img width="28" height="28" src="icons/logo.svg" alt="">mhtml</span>
+    <h1>偏好設定</h1>
+    <span role="status" id="status">正在讀取設定…</span>
+    <button id="reset" class="quiet" type="button">還原預設值</button>
+    <button id="open" type="button" aria-haspopup="dialog">開啟 Markdown</button>
+  </header>
+  <main class="workspace">
+    <form id="settings" autocomplete="off">
+      <section>
+        <label class="auto row">
+          <input type="checkbox" name="autoConvert" aria-describedby="auto-help">
+          <span>自動將原生 Markdown 轉成 mhtml 版本</span>
+        </label>
+        <p id="auto-help">開啟以 <code>.md</code> 結尾的純文字或 Markdown 網址時，直接顯示美化版。</p>
+      </section>
+      <section>
+        <h2 id="theme-title">閱讀主題</h2>
+        <div id="themes" role="radiogroup" aria-labelledby="theme-title"></div>
+      </section>
+      <section>
+        <h2>文件顯示</h2>
+        <label class="row">插入目錄<input type="checkbox" name="toc"></label>
+        <label class="field" id="toc-title">目錄標題<input type="text" name="tocTitle" placeholder="目錄" maxlength="100"></label>
+        <label class="row">自適應排版與互動表格<input type="checkbox" name="enhance"></label>
+        <label class="row">程式碼語法上色<input type="checkbox" name="highlight"></label>
+        <label class="row">數學公式<input type="checkbox" name="math"></label>
+        <label class="row">Mermaid 圖表<input type="checkbox" name="mermaid"></label>
+        <label class="row">智慧標點<input type="checkbox" name="smartPunctuation"></label>
+        <label class="row">只顯示內容<input type="checkbox" name="contentOnly" aria-describedby="plain-help"></label>
+        <p id="plain-help">方便複製到 Outlook，略過主題、目錄和互動功能，保留公式與圖表原文。</p>
+      </section>
+      <details>
+        <summary>進階排版</summary>
+        <label class="row">使用內建樣式<input type="checkbox" name="defaultStyle"></label>
+        <label class="field">強調色<input type="text" name="accent" placeholder="#0969da" maxlength="80"></label>
+        <label class="field">最大欄寬<input type="text" name="width" placeholder="860px 或 80ch" maxlength="80"></label>
+        <label class="field">字型<input type="text" name="font" placeholder="系統預設" maxlength="200"></label>
+        <label class="field">字級<input type="text" name="fontSize" placeholder="16px" maxlength="80"></label>
+        <label class="field">文件語言<input type="text" name="lang" placeholder="自動偵測，例如 zh-TW" maxlength="40"></label>
+      </details>
+    </form>
+    <section class="work">
+      <div class="preview-head">
+        <h2>即時預覽</h2><span id="theme-name"></span>
+        <button class="quiet" type="button" id="expand" aria-expanded="false" aria-controls="preview">放大預覽</button>
+      </div>
+      <div class="paper" id="preview"></div>
+    </section>
+  </main>
+  <dialog id="document" aria-labelledby="open-heading">
+    <form id="open-form" autocomplete="off">
+      <div class="file-row">
+        <h2 id="open-heading">開啟 Markdown</h2>
+        <input type="file" hidden id="file" accept=".md,.markdown,.mdown,.mkd,.mkdn,.mdwn,text/markdown,text/plain">
+        <button id="open-file" class="quiet" type="button">選擇檔案</button>
+      </div>
+      <label for="markdown" id="file-label">Markdown 原文</label>
+      <textarea id="markdown" placeholder="貼上 Markdown，或將檔案拖到這裡" autofocus autocapitalize="off" spellcheck="false" required></textarea>
+      <label class="field">文件標題<input id="title" type="text" placeholder="選填，預設取自文件內容" maxlength="200"></label>
+      <p role="alert" id="open-error"></p>
+      <div class="file-row">
+        <button id="cancel" class="quiet" type="button">取消</button>
+        <button type="submit" id="read">用閱讀器開啟</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

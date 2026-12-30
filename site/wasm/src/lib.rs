@@ -1,10 +1,9 @@
-//! A three-function C interface to `mhtml::to_html`, so the website can load
+//! A three-function C interface to `mhtml::to_html`, so browser clients can load
 //! the module without generated glue code. `site/src/assets/js/converter.js`
 //! is the other half.
 //!
-//! The request is five NUL-separated fields: theme name, `1` or `0` for the
-//! table of contents, its title, the page title to use when the document has
-//! none, and the Markdown (the last field, so it may contain NULs itself).
+//! The request is a JSON object of rendering options, a NUL and the Markdown.
+//! This keeps large inputs out of the JSON parser and permits NULs in them.
 //!
 //! The reply is a status (`u32`, 0 = converted, 1 = failed), the byte length of
 //! what follows (`u32`), then either the error message or three NUL-separated
@@ -12,6 +11,7 @@
 //! and the HTML.
 
 use mhtml::{Options, Theme, to_html};
+use serde::Deserialize;
 
 const HEADER: usize = 8;
 
@@ -51,18 +51,56 @@ pub unsafe extern "C" fn release(ptr: *mut u8, len: usize) {
     drop(unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) });
 }
 
-fn reply(request: &str) -> Result<String, String> {
-    let mut fields = request.splitn(5, '\0');
-    let mut field = || fields.next().ok_or("incomplete request");
-    let (theme, toc, toc_title, fallback_title, markdown) =
-        (field()?, field()?, field()?, field()?, field()?);
+// Only expose safe, built-in presentation options. In particular the browser
+// must never enable unsafe_html, even for a malformed or forged request.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Settings {
+    theme: String,
+    title: Option<String>,
+    fallback_title: Option<String>,
+    base: Option<String>,
+    lang: Option<String>,
+    accent: Option<String>,
+    width: Option<String>,
+    font: Option<String>,
+    font_size: Option<String>,
+    toc: Option<bool>,
+    toc_title: Option<String>,
+    highlight: Option<bool>,
+    math: Option<bool>,
+    mermaid: Option<bool>,
+    enhance: Option<bool>,
+    smart_punctuation: Option<bool>,
+    content_only: Option<bool>,
+    default_style: Option<bool>,
+}
 
-    let mut options = Options::default()
-        .with_theme(Theme::by_name(theme).ok_or_else(|| format!("unknown theme '{theme}'"))?);
-    if toc == "1" {
-        options = options.with_toc(toc_title);
-    }
-    options.fallback_title = Some(fallback_title.to_string());
+fn reply(request: &str) -> Result<String, String> {
+    let (settings, markdown) = request.split_once('\0').ok_or("incomplete request")?;
+    let s: Settings = serde_json::from_str(settings).map_err(|e| e.to_string())?;
+    let defaults = Options::default();
+    let options = Options {
+        theme: Theme::by_name(&s.theme).ok_or_else(|| format!("unknown theme '{}'", s.theme))?,
+        title: s.title,
+        fallback_title: s.fallback_title,
+        base: s.base,
+        lang: s.lang,
+        accent: s.accent,
+        width: s.width,
+        font: s.font,
+        font_size: s.font_size,
+        toc: s.toc.unwrap_or(defaults.toc),
+        toc_title: s.toc_title.unwrap_or_else(|| defaults.toc_title.clone()),
+        highlight: s.highlight.unwrap_or(defaults.highlight),
+        math: s.math.unwrap_or(defaults.math),
+        mermaid: s.mermaid.unwrap_or(defaults.mermaid),
+        enhance: s.enhance.unwrap_or(defaults.enhance),
+        smart_punctuation: s.smart_punctuation.unwrap_or(defaults.smart_punctuation),
+        content_only: s.content_only.unwrap_or(defaults.content_only),
+        default_style: s.default_style.unwrap_or(defaults.default_style),
+        ..defaults
+    };
 
     let doc = to_html(markdown, &options).map_err(|err| err.to_string())?;
     let warnings: Vec<String> = doc
@@ -80,7 +118,11 @@ mod tests {
 
     #[test]
     fn replies_with_title_warnings_and_page() {
-        let out = reply("dark\x001\0Contents\0Untitled\0# Hi\n\n## One\n\n**標籤：**內容").unwrap();
+        let out = reply(concat!(
+            r#"{"theme":"dark","toc":true,"tocTitle":"Contents"}"#,
+            "\0# Hi\n\n## One\n\n**標籤：**內容"
+        ))
+        .unwrap();
         let fields: Vec<&str> = out.splitn(3, '\0').collect();
         assert_eq!(fields[0], "Hi");
         assert!(fields[1].starts_with("5:"), "{}", fields[1]);
@@ -91,7 +133,7 @@ mod tests {
     #[test]
     fn untitled_documents_use_the_fallback_title() {
         assert!(
-            reply("auto\x000\0\0Untitled\0text")
+            reply("{\"theme\":\"auto\",\"fallbackTitle\":\"Untitled\"}\0text")
                 .unwrap()
                 .starts_with("Untitled\0")
         );
@@ -100,7 +142,7 @@ mod tests {
     #[test]
     fn unknown_themes_and_short_requests_are_errors() {
         assert_eq!(
-            reply("nope\x000\0\0t\0x").unwrap_err(),
+            reply("{\"theme\":\"nope\"}\0x").unwrap_err(),
             "unknown theme 'nope'"
         );
         assert_eq!(reply("auto").unwrap_err(), "incomplete request");
@@ -108,9 +150,11 @@ mod tests {
 
     #[test]
     fn scripts_in_the_markdown_are_removed() {
-        let out =
-            reply("light\x000\0\0t\0<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>")
-                .unwrap();
+        assert!(reply("{\"theme\":\"light\",\"unsafeHtml\":true}\0x").is_err());
+        let out = reply(
+            "{\"theme\":\"light\"}\0<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>",
+        )
+        .unwrap();
         assert!(!out.contains("alert(1)"));
     }
 }

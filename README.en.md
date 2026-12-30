@@ -6,6 +6,8 @@ Turn Markdown into a beautiful, **single-file, offline-friendly** HTML page. Wri
 
 **Try it online**: [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/en/) converts in your browser; nothing is uploaded.
 
+The [browser extension](extension/README.md) for Safari, Chrome, Edge and Firefox adds a 美化版 button next to Raw on GitHub and Gist. Run `make extensions`, load the matching directory under `extension/dist/`, and use the toolbar icon to customize the reader or enable automatic formatting for raw `.md` files.
+
 ```sh
 mhtml README.md                    # write a temp HTML file and open it in your browser
 mhtml README.md README.html        # write an HTML file

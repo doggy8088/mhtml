@@ -1,4 +1,5 @@
 // The "try it" section: text in, page out.
+import { bindMarkdownFile, fileName } from './files.js';
 import { createDialogPreview, createInlinePreview } from './preview.js';
 
 const TYPING_PAUSE = 250;
@@ -34,12 +35,6 @@ function createClient() {
       worker.postMessage({ id: count, request });
     });
   };
-}
-
-/** A safe file name from the page title. */
-export function fileName(title) {
-  const name = title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().replace(/\s+/g, '-').slice(0, 80).replace(/^[.-]+|[.-]+$/g, '');
-  return `${name || 'mhtml'}.html`;
 }
 
 export function setUpPlayground(strings) {
@@ -162,16 +157,6 @@ export function setUpPlayground(strings) {
     update();
   }
 
-  async function readFile(file) {
-    if (!file) return;
-    try {
-      setText(await file.text());
-    } catch (error) {
-      console.error(error);
-      say(fill(strings.fileFailed, { name: file.name, reason: error.message }), true);
-    }
-  }
-
   markdown.addEventListener('input', changed);
   theme.addEventListener('change', update);
   toc.addEventListener('change', update);
@@ -181,18 +166,8 @@ export function setUpPlayground(strings) {
   $('download').addEventListener('click', download);
   $('restore').addEventListener('click', () => setText(sample));
   $('clear').addEventListener('click', () => { setText(''); markdown.focus(); });
-  $('open-file').addEventListener('click', () => $('file').click());
-  $('file').addEventListener('change', ({ target }) => {
-    readFile(target.files[0]);
-    target.value = ''; // so the same file can be chosen again
-  });
-  markdown.addEventListener('dragover', (event) => {
-    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
-  });
-  markdown.addEventListener('drop', (event) => {
-    if (!event.dataTransfer.files.length) return;
-    event.preventDefault();
-    readFile(event.dataTransfer.files[0]);
+  bindMarkdownFile($('open-file'), $('file'), markdown, setText, (error, name) => {
+    say(fill(strings.fileFailed, { name, reason: error.message }), true);
   });
   $('bench').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import en from '../locales/en.mjs';
 import zh from '../locales/zh-TW.mjs';
 import { DIST, ORIGIN, ROOT, THEMES } from '../paths.mjs';
-import { fileName } from '../src/assets/js/playground.js';
+import { fileName } from '../src/assets/js/files.js';
 
 const pages = { 'index.html': zh, 'en/index.html': en };
 const read = (file) => readFileSync(`${DIST}/${file}`, 'utf8');

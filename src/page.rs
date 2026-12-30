@@ -6,11 +6,16 @@ use crate::theme::{Part, Theme};
 /// Adaptive presentation: stylesheet always, script only when something on the
 /// page uses it (tables, code blocks, the side outline).
 const ENHANCE_CSS: &str = include_str!("../assets/enhance.css");
-const ENHANCE_JS: &str = include_str!("../assets/enhance.js");
+// The extension imports the same functions for its isolated preview frames.
+const ENHANCE_JS: &str = concat!(
+    "(",
+    include_str!("../assets/enhance.js"),
+    ")(document, window, navigator);\n"
+);
 
 /// Ondine renderer, embedded only when the document has a Mermaid diagram.
 const MERMAID_JS: &str = include_str!("../assets/ondine/ondine.js");
-const MERMAID_BOOT: &str = include_str!("../assets/mermaid.js");
+const MERMAID_BOOT: &str = concat!("(", include_str!("../assets/mermaid.js"), ")(document);\n");
 const MERMAID_WASM: &[u8] = include_bytes!("../assets/ondine/all.generated.wasm");
 
 /// With `<base href>` set, `href="#id"` would resolve against the base URL and

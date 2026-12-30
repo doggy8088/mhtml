@@ -1,0 +1,61 @@
+# mhtml 瀏覽器擴充功能
+
+在 GitHub 或 Gist 開啟 Markdown，按 Raw 左邊的「美化版」，即可在新分頁閱讀、查看原文或下載單一 HTML 檔案。**轉換在瀏覽器內完成**，與網站共用 [mhtml 的 WebAssembly 版本](../site/wasm/src/lib.rs)。
+
+<img src="../docs/extension-gist.png" width="195" alt="Gist 檔案工具列，左邊是美化版，右邊是 Raw">
+
+![偏好設定和主題即時預覽](../docs/extension-options.png)
+
+* * *
+
+## 建置
+
+開發環境使用 [Rust 與 rustup](https://rustup.rs/)、Node.js 22 以上、npm 和 Make。在專案根目錄執行下列指令。第一次建置需要下載相依套件。
+
+```sh
+rustup target add wasm32-unknown-unknown
+make extensions
+```
+
+[Makefile](../Makefile) 安裝鎖定版本的建置工具並編譯 WebAssembly。[建置程式](build.mjs) 讀取 [Cargo.toml](../Cargo.toml) 的版本，產生四個可載入的目錄。**請載入對應的建置目錄**，原始碼目錄的 [manifest.json](manifest.json) 是範本。
+
+## 在電腦上試用
+
+| 瀏覽器 | 載入步驟 |
+| --- | --- |
+| [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) | 開啟 `chrome://extensions`，啟用「開發人員模式」，按「載入未封裝項目」，選取 `extension/dist/chrome/`。 |
+| [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) | 開啟 `edge://extensions`，啟用「開發人員模式」，按「載入解壓縮」，選取 `extension/dist/edge/`。 |
+| [Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) | 開啟 `about:debugging#/runtime/this-firefox`，按「載入暫用附加元件」，選取 `extension/dist/firefox/manifest.json`。重新啟動 Firefox 後需再載入。 |
+| [Safari](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension) | 在 macOS 的 Safari 設定中，按「開發者」裡的「Add Temporary Extension…」，完成系統驗證後選取 `extension/dist/safari/`。若看不到開發者頁籤，先在「進階」啟用網頁開發者功能。結束 Safari 或經過 24 小時後需再載入。 |
+
+1. 允許擴充功能存取要閱讀的網站，重新整理安裝前已開啟的分頁。
+2. 開啟 [mhtml 的 README](https://github.com/doggy8088/mhtml/blob/main/README.md)，按「美化版」。也可使用有 Markdown 檔案的 Gist，每個檔案各有一個按鈕。
+3. 按瀏覽器工具列的 mhtml 圖示或閱讀器的「偏好設定」。勾選「自動將原生 Markdown 轉成 mhtml 版本」，再開啟 [README 原始檔](https://raw.githubusercontent.com/doggy8088/mhtml/main/README.md)。
+4. 在原始檔分頁按「顯示原文」或「美化版」切換。要匯出 HTML，按「另開閱讀器」再按「下載 HTML」。
+
+若已有本機檔案或文字，在偏好設定按「開啟 Markdown」。貼上原文、選擇檔案或把檔案拖進文字框，視需要填寫文件標題，再按「用閱讀器開啟」。原文欄位也支援 `Ctrl+Enter` 和 `⌘+Enter`。擴充功能只會讀取你提供的內容。若圖片使用相對路徑，請將匯出的 HTML 存到原始檔所在的資料夾，保留原有的圖片目錄結構。
+
+## 適用範圍
+
+- [自動排版](src/settings.js) 預設關閉。開啟後，只有 HTTP 或 HTTPS 網址的路徑以 `.md` 結尾，且瀏覽器收到 `text/plain` 或 `text/markdown`，才會在原分頁排版。副檔名不分大小寫，查詢字串與片段不影響判斷。取消勾選會還原原文。
+- [GitHub 整合](src/github.js) 支援 Gist 和檔案頁的 Raw 按鈕、儲存庫首頁有 Markdown 原始檔的分頁，以及頁面提供原文的 Issue、留言與 Pull Request 說明。使用站內導覽時會重新檢查按鈕。
+- [偏好設定](src/options.html) 提供跟隨系統、淺色、深色、航空信、花磚、夜市六個主題。可切換目錄、自適應排版、互動表格、語法上色、數學公式、Mermaid、智慧標點與純內容模式。進階排版可設定強調色、欄寬、字型、字級、語言及內建樣式。變更會自動儲存，並更新已開啟的閱讀器。
+- [閱讀器](src/reader.js) 會顯示 mhtml 偵測到的強調標記警告。匯出的 HTML 內嵌樣式與需要的互動程式。外部圖片仍是連結，離線時可能看不到。瀏覽器版保留原始 HTML 過濾功能，使用內建主題，不讀取本機 CLI 設定檔。
+- 若網站直接觸發檔案下載，瀏覽器沒有可供排版的文件。若原始頁面限制圖片、下載或開啟分頁，可用「另開閱讀器」。下載包含相對連結的 HTML 前，請留意 [隱私說明](PRIVACY.md)。
+
+* * *
+
+## 測試與封裝
+
+```sh
+make extension-test
+cd extension && ./node_modules/.bin/playwright install --no-shell chromium && cd ..
+make extension-browser-test
+MHTML_CHANNEL=msedge make extension-browser-test
+make extension-pack
+```
+
+- [單元測試](test) 會檢查網址、偏好設定、四種套件與 WebAssembly 輸出。[瀏覽器測試](test/chromium.mjs) 使用獨立設定檔和模擬網頁，會操作按鈕、切換主題、匯出 CSV 與離線 HTML。測試 Edge 需已安裝 Microsoft Edge。
+- `make site-test` 會比對 [WebAssembly 與 CLI 的 HTML](../site/test/converter.test.mjs)。`make check` 執行 Rust、npm 包裝程式與版本腳本的測試。
+- `make extension-pack` 會在 `extension/dist/` 產生 `mhtml-chrome.zip`、`mhtml-edge.zip`、`mhtml-firefox.zip`、`mhtml-safari.zip`。這些 ZIP 未簽署。更新後，重新載入擴充功能並重新整理網頁。
+- 在安裝 Xcode 的 Mac 執行 `make extension-safari`，可用 [Apple 的封裝工具](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 產生 `target/safari/mhtml/mhtml.xcodeproj`，其中包含 macOS 和 iOS 主程式。專案直接參照建置目錄，重跑指令會保留既有專案。新增檔案後需在 Xcode 確認資源清單。要正式散布，需另設發行者、Bundle ID 和簽署。

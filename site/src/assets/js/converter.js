@@ -10,6 +10,26 @@ export class ConversionError extends Error {
   name = 'ConversionError';
 }
 
+/** Share one compilation across concurrent tabs or edits. A later request can
+ * retry if fetching or compiling the packaged resource failed. */
+export function createConverterLoader(url) {
+  let pending;
+  async function load() {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return createConverter(await WebAssembly.compile(await response.arrayBuffer()));
+  }
+  return async function getConverter() {
+    try {
+      pending ??= load();
+      return await pending;
+    } catch (error) {
+      pending = undefined;
+      throw error;
+    }
+  };
+}
+
 /** `module` is a compiled WebAssembly.Module. */
 export function createConverter(module) {
   let exports = null;
@@ -34,11 +54,10 @@ export function createConverter(module) {
     return body;
   }
 
-  return function convert({ markdown, theme, toc = false, tocTitle = '', fallbackTitle = '' }) {
-    const fields = [theme, toc ? '1' : '0', tocTitle, fallbackTitle];
+  return function convert({ markdown, ...settings }) {
     let body;
     try {
-      body = run(encoder.encode([...fields, markdown].join('\0')));
+      body = run(encoder.encode(JSON.stringify(settings) + '\0' + markdown));
     } catch (error) {
       // A trap leaves the instance in an unknown state; start afresh next time.
       if (!(error instanceof ConversionError)) exports = null;

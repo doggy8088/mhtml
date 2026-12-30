@@ -1,0 +1,19 @@
+/* Firefox checks the origin of the image declaration, even when the SVG
+   variable comes from a packaged stylesheet. Keep the theme's sizing, layout
+   and print rules, and supply only the local image layers here. */
+html[data-mhtml-reader][data-theme="majolica"] body::before,
+html[data-mhtml-reader][data-theme="majolica"] body::after,
+html[data-mhtml-reader][data-theme="majolica"] .markdown-body > h1:is(:first-child, .doc-title)::after,
+html[data-mhtml-reader][data-theme="majolica"] .markdown-body h2:not([class*="icon-"])::before,
+html[data-mhtml-reader][data-theme="majolica"] hr::before { background-image: var(--tiles); }
+html[data-mhtml-reader][data-theme="airmail"] .air-cover::before { background-image: var(--air-label); }
+html[data-mhtml-reader][data-theme="airmail"] .air-cover::after { background-image: var(--air-stamp); }
+html[data-mhtml-reader][data-theme="airmail"] hr {
+  mask-image: var(--air-plane),
+    repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 13px),
+    repeating-linear-gradient(270deg, #000 0 7px, transparent 7px 13px);
+}
+@media screen {
+  html[data-mhtml-reader][data-theme="night-market"] body::before { background-image: var(--nm-lanterns); }
+  html[data-mhtml-reader][data-theme="night-market"] body::after { background-image: var(--nm-stalls); }
+}

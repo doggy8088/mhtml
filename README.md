@@ -6,6 +6,8 @@
 
 **線上試用**：[mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)，直接在瀏覽器裡轉換，內容不會上傳。
 
+[瀏覽器擴充功能](extension/README.md) 支援 Safari、Chrome、Edge 和 Firefox。在 GitHub 或 Gist 按「美化版」即可閱讀，偏好設定也可開啟 `.md` 原始檔自動排版。
+
 ```sh
 mhtml README.md                    # 轉成暫存 HTML 並在預設瀏覽器開啟，快速預覽
 mhtml README.md README.html        # 輸出成 HTML 檔案
