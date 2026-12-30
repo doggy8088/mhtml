@@ -6,6 +6,8 @@
 
 ## [未發布]
 
+## [0.8.0] - 2026-12-30
+
 ### 新增
 
 - 官方網站 [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)：可在瀏覽器裡直接試用，內容不會上傳。
@@ -169,6 +171,7 @@
 - npm 包裝層 `mhtml-cli`：安裝時下載對應平台的預先編譯執行檔並以 SHA-256 驗證。
 - 提供 macOS、Linux、Windows 的 x64 與 arm64 預先編譯執行檔。
 
+[0.8.0]: https://github.com/doggy8088/mhtml/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/doggy8088/mhtml/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/doggy8088/mhtml/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/doggy8088/mhtml/compare/v0.4.0...v0.5.0
