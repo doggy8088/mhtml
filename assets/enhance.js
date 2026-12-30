@@ -1,7 +1,9 @@
 // mhtml adaptive presentation: progressive table controls, code block tools
 // and the side outline's current-section marker. The page reads fine without
 // it; everything here only adds controls to markup the renderer produced.
-(function () {
+// A browser extension may replace the document without replacing its window.
+// In that case it supplies an AbortSignal to release document-wide listeners.
+function enhance(document, window, navigator, signal) {
   'use strict';
   var lang = document.documentElement.lang || 'en';
   var cjk = /^(zh|ja|ko)/i.test(lang);
@@ -184,9 +186,9 @@
           placeColumn(th, to);
           announce(T.colMoved(headers[colIndexOf(th)], colIndexOf(th) + 1));
         }
-        document.addEventListener('pointermove', move);
-        document.addEventListener('pointerup', up);
-        document.addEventListener('pointercancel', up);
+        document.addEventListener('pointermove', move, { signal: signal });
+        document.addEventListener('pointerup', up, { signal: signal });
+        document.addEventListener('pointercancel', up, { signal: signal });
       });
     }
     function resetColumns() {
@@ -392,7 +394,11 @@
       if (hint) hint.hidden = !sideways;
     }
     update();
-    if (window.ResizeObserver) new ResizeObserver(update).observe(wrap);
+    if (window.ResizeObserver) {
+      var observer = new window.ResizeObserver(update);
+      observer.observe(wrap);
+      if (signal) signal.addEventListener('abort', function () { observer.disconnect(); });
+    }
   }
 
   // ---- code blocks ----------------------------------------------------------
@@ -519,14 +525,14 @@
       }
     }
     function queue() {
-      if (!queued) { queued = true; requestAnimationFrame(sync); }
+      if (!queued) { queued = true; window.requestAnimationFrame(sync); }
     }
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue);
+    window.addEventListener('scroll', queue, { passive: true, signal: signal });
+    window.addEventListener('resize', queue, { signal: signal });
     sync();
   }
 
   document.querySelectorAll('.markdown-body .table-wrap').forEach(setupTable);
   document.querySelectorAll('.markdown-body pre').forEach(setupCode);
   document.querySelectorAll('nav.toc-side').forEach(setupOutline);
-})();
+}

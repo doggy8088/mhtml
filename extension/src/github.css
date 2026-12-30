@@ -1,0 +1,21 @@
+button.mhtml-pretty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  flex-shrink: 0;
+  margin-inline: 4px 8px;
+  min-height: 28px;
+  padding-inline: 10px;
+  color: var(--button-default-fgColor-rest, var(--fgColor-default, #24292f));
+  background: var(--button-default-bgColor-rest, var(--bgColor-muted, #f6f8fa));
+  border: 1px solid var(--button-default-borderColor-rest, var(--borderColor-default, #d0d7de));
+  border-radius: 6px;
+  font: 500 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button.mhtml-pretty:hover { background: var(--button-default-bgColor-hover, #eaeef2); }
+button.mhtml-pretty:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 1px; }
+button.mhtml-pretty:disabled { cursor: wait; opacity: .65; }
+.mhtml-error { color: var(--fgColor-danger, #cf222e); font-size: 13px; }

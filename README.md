@@ -6,6 +6,8 @@
 
 **線上試用**：[mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)，直接在瀏覽器裡轉換，內容不會上傳。
 
+[瀏覽器擴充功能](extension/README.md) 支援 Safari、Chrome、Edge 和 Firefox。在 GitHub 或 Gist 按「美化版」即可閱讀，偏好設定也可開啟 `.md` 原始檔自動排版。
+
 ```sh
 mhtml README.md                    # 轉成暫存 HTML 並在預設瀏覽器開啟，快速預覽
 mhtml README.md README.html        # 輸出成 HTML 檔案
@@ -101,6 +103,8 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 開關類旗標都有成對的反向版本（例如 `--toc` / `--no-toc`），用來在單次執行時覆蓋設定檔。
 
 ### 複製到 Outlook
+
+使用[瀏覽器擴充功能](extension/README.md#複製整份文件)時，按美化版上方的「複製」即可複製整份文件。支援 HTML 的編輯器可貼上排版結果，純文字編輯器會收到 Markdown 原文。若只要純文字，先按「顯示原文」再複製。
 
 執行 `mhtml a.md --content-only` 開啟預覽，接著在瀏覽器全選、複製並貼到 Outlook。頁面保留標題、清單、連結、圖片和表格等 HTML 結構，使用瀏覽器的基本樣式。任務狀態以文字呈現，公式和 Mermaid 保留原文。此模式會略過主題、自訂 CSS、目錄及互動功能，並淨化原始 HTML。
 

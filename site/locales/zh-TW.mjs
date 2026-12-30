@@ -100,6 +100,7 @@ export default {
   ],
 
   footerCredit: '，以 <a href="https://github.com/doggy8088/mhtml/blob/main/LICENSE">MIT 授權</a>釋出。',
+  footerReader: '瀏覽器擴充功能',
   footerSource: '原始碼',
   footerIssues: '回報問題',
   footerChanges: '變更紀錄',

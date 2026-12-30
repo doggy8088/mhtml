@@ -61,6 +61,20 @@ cpSync(`${SITE}/static`, DIST, { recursive: true });
 cpSync(`${SITE}/src/assets`, `${DIST}/assets`, { recursive: true });
 cpSync(WASM, `${DIST}/assets/mhtml.wasm`);
 
+// Build the store's public help and privacy URLs from the maintained Markdown.
+// Both pages can be read without scripts, signing in or installing the extension.
+mkdirSync(`${DIST}/extension/privacy`, { recursive: true });
+for (const [source, page] of [
+  ['site/content/extension.zh-TW.md', 'index.html'],
+  ['extension/PRIVACY.md', 'privacy/index.html'],
+]) {
+  const html = execFileSync(MHTML, [`${ROOT}/${source}`, '-', '--no-config', '--lang', 'zh-TW', '--no-enhance']);
+  writeFileSync(`${DIST}/extension/${page}`, html);
+}
+for (const name of ['reader', 'options']) {
+  cpSync(`${ROOT}/docs/extension-${name}.png`, `${DIST}/extension/${name}.png`);
+}
+
 // Browsers keep assets for a while. Their addresses change with their content, so
 // that a new page never runs with old scripts or styles.
 const js = `${DIST}/assets/js`;

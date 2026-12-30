@@ -6,6 +6,8 @@ Turn Markdown into a beautiful, **single-file, offline-friendly** HTML page. Wri
 
 **Try it online**: [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/en/) converts in your browser; nothing is uploaded.
 
+The [browser extension](extension/README.md) for Safari, Chrome, Edge and Firefox adds a 美化版 button next to Raw on GitHub and Gist. Run `make extensions`, load the matching directory under `extension/dist/`, and use the toolbar icon to customize the reader or enable automatic formatting for raw `.md` files.
+
 ```sh
 mhtml README.md                    # write a temp HTML file and open it in your browser
 mhtml README.md README.html        # write an HTML file
@@ -74,6 +76,8 @@ Preview files are named `<name>-<mhtml version>-<content hash>.html` (name is `M
 Main flags: `-t/--theme <NAME|PATH>`, `--init-theme <NAME|PATH>` (with `--full`), `-c/--css <FILE|URL>` (repeatable), `--no-default-style`, `--accent`, `--width`, `--font`, `--font-size`, `--title`, `--lang`, `--toc`, `--toc-title`, `--no-highlight`, `--no-math`, `--no-mermaid`, `--content-only`, `--smart-punctuation`, `--unsafe-html`, `--check`, `--base`, `--config`, `--no-config`, `--init-config`, `--print-config-path`. Run `mhtml --help` for details. Every on/off flag has an opposite (`--toc` / `--no-toc`) so a single run can override the config file. `mhtml config [KEY] [VALUE]` reads or writes the config file itself.
 
 ### Copy to Outlook
+
+In the [browser extension](extension/README.md#複製整份文件), click 複製 to copy the whole document. The formatted view puts both rich HTML and the original Markdown on the clipboard. Click 顯示原文 first to copy only plain Markdown.
 
 Run `mhtml a.md --content-only`, select all in the browser, and copy the page into Outlook. This mode keeps headings, lists, links, images and tables as HTML with browser styling. Task markers become text, and formulas and Mermaid diagrams appear as source. The mode skips themes, custom CSS, the generated table of contents and interactive controls, and sanitizes raw HTML.
 

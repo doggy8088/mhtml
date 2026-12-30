@@ -10,6 +10,7 @@ BUILTIN_THEMES := auto $(filter-out default,$(sort $(patsubst assets/themes/%/st
 SHOTS ?= $(filter-out auto,$(BUILTIN_THEMES))
 
 .PHONY: help build release run preview example themes themes-builtin themes-custom screenshots site site-wasm site-serve site-test site-images test test-rust test-npm fmt fmt-check lint check \
+        extensions extension-test extension-browser-test extension-pack extension-safari extension-cws extension-cws-images \
         install uninstall npm-pack bump version version-check tag clean
 
 CARGO ?= cargo
@@ -73,9 +74,12 @@ screenshots: release ## Regenerate docs/screenshot-*.png (needs Chrome; set CHRO
 			--window-size=860,665 --screenshot=docs/screenshot-$$t.png "file://$(CURDIR)/target/shots/$$t.html"; \
 	done
 
-# WebAssembly needs the rustup toolchain; a cargo from Homebrew has no wasm target
+# WebAssembly needs the rustup toolchain. Remap source paths so panic locations
+# in the distributed module don't contain the builder's home or checkout path.
 site-wasm: ## Build the library for the browser (rustup target add wasm32-unknown-unknown)
-	cd site/wasm && RUSTC="$$(rustup which rustc)" "$$(rustup which cargo)" build --release --target wasm32-unknown-unknown
+	root="$$(pwd -P)" && cd site/wasm && RUSTC="$$(rustup which rustc)" "$$(rustup which cargo)" \
+		build --release --target wasm32-unknown-unknown \
+		--config "target.wasm32-unknown-unknown.rustflags=['--remap-path-prefix=$$root=/mhtml', '--remap-path-prefix=$${CARGO_HOME:-$$HOME/.cargo}=/cargo']"
 
 site: build site-wasm ## Build the website into site/dist
 	node site/build.mjs
@@ -89,6 +93,38 @@ site-test: site ## Build the website and run its tests
 
 site-images: ## Regenerate the website's icons and social cards (needs Chrome and ImageMagick)
 	CHROME="$(CHROME)" node site/images.mjs
+
+extension/node_modules/.installed: extension/package.json extension/package-lock.json
+	cd extension && $(NPM) ci --ignore-scripts --no-audit --no-fund
+	touch $@
+
+extensions: site-wasm extension/node_modules/.installed ## Build unpacked browser extensions into extension/dist
+	cd extension && $(NPM) run build
+
+extension-test: extensions ## Test extension settings, GitHub URLs and packaged assets
+	cd extension && $(NPM) test
+
+extension-browser-test: extension-test ## Load the extension in Playwright Chromium (see extension/README.md)
+	cd extension && $(NPM) run test:browser
+
+extension-pack: extensions ## Create a separate ZIP archive per browser
+	@for browser in chrome edge firefox safari; do \
+		(cd extension/dist/$$browser && zip -q -X -r -FS "../mhtml-$$browser.zip" .) || exit 1; \
+	done
+
+extension-cws: extension-test site ## Prepare the Chrome Web Store package, listing, images and public pages locally
+	node extension/cws/prepare.mjs
+
+extension-cws-images: extensions ## Refresh the store artwork and captures (needs Playwright Chromium and public GitHub)
+	node extension/cws/capture.mjs
+
+extension-safari: extensions ## Generate the Safari host apps for macOS and iOS (requires Xcode)
+	@if [ ! -d target/safari/mhtml ]; then \
+		mkdir -p target/safari && \
+		xcrun safari-web-extension-packager extension/dist/safari --project-location target/safari \
+			--app-name mhtml --bundle-identifier com.miniasp.mhtml --swift --no-open --no-prompt; \
+	fi
+	@echo "Safari project: target/safari/mhtml/mhtml.xcodeproj"
 
 test: test-rust test-npm test-scripts ## Run all tests
 
@@ -110,7 +146,7 @@ fmt-check: ## Check formatting (as CI does)
 lint: ## Clippy with warnings as errors (as CI does)
 	$(CARGO) clippy --all-targets -- -D warnings
 
-check: fmt-check lint test ## Everything CI runs
+check: fmt-check lint test ## Run Rust, npm and release script checks
 
 install: ## Install mhtml from this checkout into ~/.cargo/bin
 	$(CARGO) install --path . --locked

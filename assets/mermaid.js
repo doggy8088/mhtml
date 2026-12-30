@@ -1,7 +1,7 @@
 /* mhtml Mermaid support: replaces each .mermaid-diagram source with an SVG
  * rendered by Ondine, which is embedded in the page. The source stays visible
  * when the renderer cannot be loaded or the diagram is invalid. */
-(function () {
+function renderDiagrams(document) {
   var diagrams = document.querySelectorAll('.mermaid-diagram');
   if (!diagrams.length) return;
 
@@ -67,7 +67,7 @@
 
   var renderer;
   try {
-    var data = document.getElementById('mhtml-mermaid-wasm');
+    var data = document.querySelector('script#mhtml-mermaid-wasm[type="application/octet-stream"]');
     renderer = Ondine.create({ modules: { all: data.textContent.trim() } });
   } catch (error) {
     console.error('Failed to load the Mermaid renderer.', error);
@@ -87,4 +87,4 @@
       fail(diagram, error);
     }
   }
-})();
+}

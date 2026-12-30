@@ -1,0 +1,66 @@
+/* Keep the controls compact and let the native select handle keyboard, touch
+   and the platform menu. The swatch and caption only decorate its closed state. */
+.theme-picker {
+  --edge: var(--line, var(--mhtml-border, #8886));
+  --hover: var(--light, var(--mhtml-inline-code-bg, #8882));
+  --focus: var(--action, var(--mhtml-accent, Highlight));
+  display: inline-flex; align-items: stretch; flex: none; isolation: isolate;
+  background: var(--paper, var(--mhtml-bg, Canvas)); color: inherit;
+  font-size: 14px; font-weight: 580;
+  border: 1px solid var(--edge); border-radius: 7px;
+}
+.theme-picker button, .theme-picker label {
+  position: relative; display: grid; place-items: center; box-sizing: border-box;
+  margin: 0; padding: 0; min-height: 34px; border: 0; background: transparent;
+  color: inherit; font: inherit; line-height: 1; border-radius: 6px; cursor: pointer;
+}
+.theme-picker button { width: 32px; }
+.theme-picker button::before, .theme-picker label::after {
+  content: ""; box-sizing: border-box; height: 8px; width: 8px;
+  border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(135deg);
+}
+.theme-picker button:last-child::before { transform: rotate(-45deg); }
+.theme-picker label {
+  grid-template-columns: 16px 1fr 8px; padding-inline: 9px 11px; gap: 7px;
+  width: 118px; border-inline: 1px solid var(--edge); border-radius: 0;
+}
+.theme-picker label::after { height: 6px; width: 6px; transform: translateY(-1px) rotate(45deg); }
+.theme-picker label::before {
+  content: ""; box-sizing: border-box; height: 16px; width: 16px;
+  border: 1px solid #87889880; border-radius: 50%;
+  background: linear-gradient(120deg, #fff 50%, #181a26 50%);
+}
+.theme-picker [data-swatch="light"]::before { background: white; }
+.theme-picker [data-swatch="dark"]::before { background: #181a26; }
+.theme-picker [data-swatch="airmail"]::before {
+  background: repeating-linear-gradient(-45deg, #20549b 0 4px, white 4px 7px, #ce3345 7px 11px, white 11px 14px);
+}
+.theme-picker [data-swatch="majolica"]::before {
+  background: radial-gradient(circle, #ffd95c 16%, #de4360 19% 39%, #fffbdb 42% 53%, #038477 55%);
+}
+.theme-picker [data-swatch="night-market"]::before {
+  background: radial-gradient(ellipse 5px 6px at 50% 46%, #ffe380, #fe712d 60%, #e3344e 78%, #251b42 82%);
+}
+.theme-picker span { white-space: nowrap; text-align: center; }
+.theme-picker select {
+  position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0;
+  font: inherit; cursor: pointer;
+}
+.theme-picker label:focus-within, .theme-picker button:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px; z-index: 1;
+}
+.theme-picker button:enabled:hover, .theme-picker[aria-disabled="false"] label:hover {
+  background: var(--hover); color: var(--focus); filter: none;
+}
+.theme-picker[aria-disabled="true"] { opacity: .58; }
+.theme-picker :disabled, .theme-picker[aria-disabled="true"] label { cursor: default; }
+.theme-picker button:disabled { opacity: 1; }
+.theme-picker[aria-disabled="true"] label { grid-template-columns: 1fr; }
+.theme-picker[aria-disabled="true"] label::before, .theme-picker[aria-disabled="true"] label::after { display: none; }
+@media (max-width: 800px) {
+  .theme-picker { font-size: 13px; }
+  .theme-picker label { width: 108px; padding-inline: 7px 9px; gap: 5px; }
+}
+@media (forced-colors: active) {
+  .theme-picker label::before { visibility: hidden; }
+}

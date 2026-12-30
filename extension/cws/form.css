@@ -1,0 +1,17 @@
+/* Keep the store's prose legible and the built-in copy controls visible. */
+.code-block > pre { white-space: pre-wrap; overflow-wrap: anywhere; padding-top: 3em; }
+.code-block pre code { font: 1rem/1.7 var(--mhtml-font, system-ui, sans-serif); }
+.code-block .code-lang, .table-tools, .doc-meta { display: none; }
+.code-block .code-copy {
+  width: auto; height: 32px; padding: 0 10px; gap: 6px;
+  opacity: 1; pointer-events: auto; color: var(--mhtml-accent);
+}
+.code-block .code-copy::after { content: attr(aria-label); font-size: 14px; }
+.code-block .code-copy.is-copied::after { content: '已複製'; }
+.markdown-body a[href$=".zip"] { font-weight: 700; overflow-wrap: anywhere; }
+.markdown-body a[href^="graphics/"] img {
+  display: block; margin: 0 0 4px; width: 300px; max-width: 100%; border-radius: 4px;
+}
+.markdown-body a[href$="/icon-128.png"] img { width: 128px; }
+table:has(a[href^="graphics/"]) td { vertical-align: middle; }
+nav.toc > ul > li > ul { display: none; }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant" data-mhtml-reader>
+<meta charset="utf-8">
+<title>mhtml 商店宣傳圖</title>
+<link rel="stylesheet" href="../dist/chrome/art.css">
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; display: grid; place-items: center; height: 100vh; overflow: hidden }
+  html[data-icon] .stage { display: none }
+  html:not([data-icon]) .icon { display: none }
+  .stage { position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 20%, #7462ed, #4b3fd6 62%, #332699) }
+  .art { width: 1400px; height: 560px; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); transform-origin: center }
+  @media (max-width: 500px) { .art { transform: translate(-50%, -50%) scale(.5) } }
+  .paper { position: absolute; width: 294px; height: 360px; border-radius: 20px;
+    box-shadow: inset 0 0 0 2px #ffffff40, 0 9px 0 #24176130, 0 24px 38px #1d136852; overflow: hidden }
+  .tile { top: 108px; left: 375px; transform: rotate(-17deg); background: #fffbeb }
+  .tile::before, .tile::after, .market::before, .market::after { content: ""; position: absolute; inset-inline: 0 }
+  .tile::before, .tile::after { height: 58px; border-block: 5px solid #006c5e;
+    background: var(--tiles) center / auto 100% }
+  .tile::after { bottom: 0 }
+  .market { background: #211a3b; top: 108px; right: 375px; transform: rotate(17deg) }
+  .market::before { top: 0; height: 108px; background: var(--nm-lanterns) center / auto 100% }
+  .market::after { height: 90px; bottom: 0; background: var(--nm-stalls) center / auto 100% }
+  .paper i { display: block; height: 11px; background: #98beb0; border-radius: 6px;
+    margin: 17px 29px }
+  .paper i:first-child { height: 20px; margin-top: 99px; width: 122px; background: #007565; margin-bottom: 29px }
+  .tile i:last-child { width: 66% }
+  .market i { background: #897eba }
+  .market i:first-child { background: #ff8995; margin-top: 122px; margin-left: auto; width: 134px }
+  .logo { position: absolute; width: 280px; top: 127px; left: 560px;
+    filter: drop-shadow(0 9px 0 #e7a730) drop-shadow(0 14px 20px #120a5d61) }
+  .trail { position: absolute; inset: 0; width: 100%; height: 100%; color: #fff }
+  .spark { fill: currentColor }
+  @media (max-width: 500px) {
+    .trail .outer { display: none }
+    .tile { left: 388px }
+    .market { right: 388px }
+  }
+</style>
+<body>
+<img class="icon" width="96" height="96" src="../../site/static/favicon.svg" alt="mhtml">
+<div class="stage">
+  <div class="art">
+    <svg class="trail" viewBox="0 0 1400 560" aria-hidden="true">
+      <defs>
+        <path id="star" d="M0 -32 Q4 -4 27 0 Q4 4 0 32 Q-4 4 -27 0 Q-4 -4 0 -32"/>
+      </defs>
+      <g class="outer" fill="none" stroke="#cabfff" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 14">
+        <path d="M-18 453C220 442 259 259 182 258 102 257 91 460 421 373"/>
+        <path d="M973 208C1205 141 1277 286 1184 303 1096 319 1109 143 1420 100"/>
+      </g>
+      <g class="spark">
+        <use href="#star" transform="translate(351 93) scale(.89)"/>
+        <use href="#star" transform="translate(1063 410) scale(.84)"/>
+        <use href="#star" fill="#ffe14d" transform="translate(1019 75) scale(.62)"/>
+        <use href="#star" fill="#ffe14d" transform="translate(353 462) scale(.58)"/>
+        <use href="#star" class="outer" transform="translate(171 140) scale(.54)"/>
+        <use href="#star" class="outer" transform="translate(1240 410) scale(.55)"/>
+      </g>
+      <g fill="#ffde5e"><circle cx="1034" cy="439" r="6"/><circle cx="325" cy="119" r="6"/></g>
+    </svg>
+    <div class="paper tile"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="paper market"><i></i><i></i><i></i><i></i></div>
+    <img class="logo" src="../../site/static/favicon.svg" alt="mhtml">
+  </div>
+</div>
+</body>
+</html>

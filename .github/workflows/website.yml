@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths: &paths
       - site/**
+      - extension/PRIVACY.md
+      - docs/extension-*.png
       - src/**
       - assets/**
       - Cargo.toml
