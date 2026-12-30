@@ -77,6 +77,8 @@ Main flags: `-t/--theme <NAME|PATH>`, `--init-theme <NAME|PATH>` (with `--full`)
 
 ### Copy to Outlook
 
+In the [browser extension](extension/README.md#複製整份文件), click 複製 to copy the whole document. The formatted view puts both rich HTML and the original Markdown on the clipboard. Click 顯示原文 first to copy only plain Markdown.
+
 Run `mhtml a.md --content-only`, select all in the browser, and copy the page into Outlook. This mode keeps headings, lists, links, images and tables as HTML with browser styling. Task markers become text, and formulas and Mermaid diagrams appear as source. The mode skips themes, custom CSS, the generated table of contents and interactive controls, and sanitizes raw HTML.
 
 Set `content_only = true` in your config to use it by default. Use `--no-content-only` to restore regular output for a run.

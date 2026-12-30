@@ -78,6 +78,8 @@ jobs:
         run: make extension-test extension-pack
       - name: Test the unpacked extension in Chromium
         working-directory: extension
+        env:
+          MHTML_TEST_CLIPBOARD: '1'
         run: |
           ./node_modules/.bin/playwright install --with-deps --no-shell chromium
           npm run test:browser

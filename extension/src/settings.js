@@ -28,12 +28,16 @@ export function preferences(values, themes) {
   return result;
 }
 
-// Keep query strings, access tokens and URL credentials out of saved HTML.
+// Retain the path for links into this document, but never carry the tab's
+// credentials, query or fragment into the reader, clipboard or exported HTML.
+export function sourceURL(url) {
+  const source = new URL(url);
+  if (!['http:', 'https:'].includes(source.protocol)) throw new Error('不支援的文件網址。');
+  return source.origin + source.pathname;
+}
+
 export function sourceBase(url) {
-  const base = new URL('.', url);
-  if (!['http:', 'https:'].includes(base.protocol)) throw new Error('不支援的文件網址。');
-  base.username = base.password = '';
-  return base.href;
+  return new URL('.', sourceURL(url)).href;
 }
 
 export function renderRequest(source, settings) {

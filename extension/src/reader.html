@@ -12,9 +12,12 @@
   <header class="app-bar">
     <span class="brand"><img width="24" height="24" src="icons/logo.svg" alt="">mhtml</span>
     <h1 id="filename"></h1>
-    <button id="original" class="quiet" type="button" aria-pressed="false" disabled>顯示原文</button>
-    <button id="download" type="button" disabled>下載 HTML</button>
-    <button id="settings" class="quiet" type="button">偏好設定</button>
+    <div class="reader-actions">
+      <button id="original" class="quiet" type="button" aria-pressed="false" disabled>顯示原文</button>
+      <button id="copy" class="quiet" type="button" disabled>複製</button>
+      <button id="download" type="button" disabled>下載 HTML</button>
+      <button id="settings" class="quiet" type="button">偏好設定</button>
+    </div>
   </header>
   <span id="status" role="status">正在開啟文件…</span>
   <main id="preview" class="paper"></main>

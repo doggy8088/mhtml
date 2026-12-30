@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { THEMES } from '../../site/paths.mjs';
-import { defaults, isMarkdownDocument, preferences, renderRequest, sourceBase, sourceName } from '../src/settings.js';
+import { defaults, isMarkdownDocument, preferences, renderRequest, sourceBase, sourceName, sourceURL } from '../src/settings.js';
 
 test('only HTTP(S) .md files with the two requested MIME types are automatic', () => {
   const url = 'https://example.org/files/One.Md?download=1#start';
@@ -28,6 +28,7 @@ test('keep Markdown intact, use a decoded title, and omit credentials from the b
   const url = 'https://name:password@example.org/sub/%E7%AD%86%E8%A8%98.md?token=private#x';
   const source = { name: sourceName(url), markdown: '# Example\n\0Text', base: url };
   const request = renderRequest(source, { ...defaults, autoConvert: true, accent: '#fedcba', toc: true });
+  assert.equal(sourceURL(url), 'https://example.org/sub/%E7%AD%86%E8%A8%98.md');
   assert.equal(request.markdown, source.markdown);
   assert.equal(request.base, 'https://example.org/sub/');
   assert.equal(request.fallbackTitle, '筆記');

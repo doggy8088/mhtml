@@ -35,6 +35,21 @@ make extensions
 
 若已有本機檔案或文字，在偏好設定按「開啟 Markdown」。貼上原文、選擇檔案或把檔案拖進文字框，視需要填寫文件標題，再按「用閱讀器開啟」。原文欄位也支援 `Ctrl+Enter` 和 `⌘+Enter`。擴充功能只會讀取你提供的內容。若圖片使用相對路徑，請將匯出的 HTML 存到原始檔所在的資料夾，保留原有的圖片目錄結構。
 
+## 複製整份文件
+
+在[閱讀器](src/reader.html)或[自動排版的原始檔分頁](src/raw.js)，按上方的「複製」。不需要先選取文字。
+
+| 目前畫面 | 貼到支援 HTML 的編輯器 | 貼到純文字編輯器 |
+| --- | --- | --- |
+| 美化版 | 排版後的正文，包含標題、連結、表格和程式碼 | 完整 Markdown 原文 |
+| 顯示原文 | 純文字 Markdown | 完整 Markdown 原文 |
+
+[美化版](src/clipboard.js)會在同一個剪貼簿項目寫入 `text/html` 與 `text/plain`。HTML 會保留目前的表格排序與篩選結果，排除操作按鈕。純文字一律保留原始標記、換行和完整表格。切到原文後再複製，只會寫入 `text/plain`。貼上時採用的格式與保留的樣式由接收的應用程式決定。
+
+網頁文件中的相對連結和圖片會依來源網址補齊路徑。貼上文字或開啟本機檔案時，瀏覽器沒有提供來源網址。這時 HTML 會保留無法解析的連結文字或圖片替代文字，Markdown 原文仍保留原有路徑。
+
+若希望沿用貼上位置的字型和顏色，可先在偏好設定勾選「只顯示內容」。美化版仍會複製 HTML 結構，略過主題樣式。程式碼區塊內的複製按鈕仍只複製該段程式碼。若原始檔分頁不允許寫入剪貼簿，可按「另開閱讀器」再複製。
+
 ## 適用範圍
 
 - [自動排版](src/settings.js) 預設關閉。開啟後，只有 HTTP 或 HTTPS 網址的路徑以 `.md` 結尾，且瀏覽器收到 `text/plain` 或 `text/markdown`，才會在原分頁排版。副檔名不分大小寫，查詢字串與片段不影響判斷。取消勾選會還原原文。
@@ -56,6 +71,7 @@ make extension-pack
 ```
 
 - [單元測試](test) 會檢查網址、偏好設定、四種套件與 WebAssembly 輸出。[瀏覽器測試](test/chromium.mjs) 使用獨立設定檔和模擬網頁，會操作按鈕、切換主題、匯出 CSV 與離線 HTML。測試 Edge 需已安裝 Microsoft Edge。
+- 一般測試會攔截剪貼簿寫入並核對格式。若要測試實際貼到文字框與 HTML 編輯器的結果，請在隔離環境執行 `MHTML_TEST_CLIPBOARD=1 make extension-browser-test`。**此測試會覆寫該環境的剪貼簿。**
 - `make site-test` 會比對 [WebAssembly 與 CLI 的 HTML](../site/test/converter.test.mjs)。`make check` 執行 Rust、npm 包裝程式與版本腳本的測試。
 - `make extension-pack` 會在 `extension/dist/` 產生 `mhtml-chrome.zip`、`mhtml-edge.zip`、`mhtml-firefox.zip`、`mhtml-safari.zip`。這些 ZIP 未簽署。更新後，重新載入擴充功能並重新整理網頁。
 - 在安裝 Xcode 的 Mac 執行 `make extension-safari`，可用 [Apple 的封裝工具](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) 產生 `target/safari/mhtml/mhtml.xcodeproj`，其中包含 macOS 和 iOS 主程式。專案直接參照建置目錄，重跑指令會保留既有專案。新增檔案後需在 Xcode 確認資源清單。要正式散布，需另設發行者、Bundle ID 和簽署。

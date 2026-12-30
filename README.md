@@ -104,6 +104,8 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 
 ### 複製到 Outlook
 
+使用[瀏覽器擴充功能](extension/README.md#複製整份文件)時，按美化版上方的「複製」即可複製整份文件。支援 HTML 的編輯器可貼上排版結果，純文字編輯器會收到 Markdown 原文。若只要純文字，先按「顯示原文」再複製。
+
 執行 `mhtml a.md --content-only` 開啟預覽，接著在瀏覽器全選、複製並貼到 Outlook。頁面保留標題、清單、連結、圖片和表格等 HTML 結構，使用瀏覽器的基本樣式。任務狀態以文字呈現，公式和 Mermaid 保留原文。此模式會略過主題、自訂 CSS、目錄及互動功能，並淨化原始 HTML。
 
 也可以在設定檔設為 `content_only = true`，需要一般輸出時再加 `--no-content-only`。

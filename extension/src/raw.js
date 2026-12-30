@@ -1,8 +1,9 @@
 import { api, send, settings } from './api.js';
+import { bindCopy } from './clipboard.js';
 import { display } from './display.js';
-import { isMarkdownDocument, sourceBase, sourceName } from './settings.js';
+import { isMarkdownDocument, sourceName, sourceURL } from './settings.js';
 
-function controls(source, toggle) {
+function controls(source, toggle, currentDocument) {
   const bar = document.createElement('nav');
   bar.setAttribute('aria-label', 'mhtml');
   bar.className = 'mhtml-reader';
@@ -18,7 +19,19 @@ function controls(source, toggle) {
       border:1px solid var(--mhtml-border, #8886); border-radius:6px;
       cursor:pointer; padding:5px 10px; }
     button:hover { background:var(--mhtml-inline-code-bg, #8882); }
+    .copy-status { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:1000;
+      width:max-content; max-width:90vw; pointer-events:none; padding:9px 14px; border-radius:8px;
+      background:var(--mhtml-fg, CanvasText); color:var(--mhtml-bg, Canvas); }
+    .copy-status:empty { padding:0; }
     [role=alert]:empty { display:none; }
+    @media (max-width:440px) {
+      :host { gap:5px; padding:8px; }
+      button { padding:6px; }
+    }
+    @media (max-width:350px) {
+      :host { gap:4px; }
+      button { padding-inline:4px; }
+    }
     @media print { :host { display:none } }
   `;
   const brand = document.createElement('b');
@@ -26,9 +39,14 @@ function controls(source, toggle) {
   const notice = document.createElement('span');
   notice.setAttribute('role', 'alert');
   shadow.append(style, brand, notice);
-  function action(label, task) {
+  function addButton(label) {
     const button = document.createElement('button');
     button.textContent = label;
+    shadow.append(button);
+    return button;
+  }
+  function action(label, task) {
+    const button = addButton(label);
     button.addEventListener('click', async (event) => {
       if (!event.isTrusted || button.disabled) return;
       notice.textContent = '';
@@ -37,9 +55,9 @@ function controls(source, toggle) {
       catch (error) { notice.textContent = error.message; }
       finally { button.disabled = false; }
     });
-    shadow.append(button);
   }
   action('顯示原文', toggle);
+  bindCopy(addButton('複製'), source, currentDocument);
   action('另開閱讀器', () => send('open', source));
   action('偏好設定', () => send('options'));
   return bar;
@@ -73,12 +91,12 @@ function watch() {
       if (!options.autoConvert) return restore();
       // The browser already decoded the response. Do not refetch private URLs
       // or include our toolbar when preferences change.
-      source ??= { markdown: document.body.textContent, name: sourceName(location.href), base: sourceBase(location.href) };
+      source ??= { markdown: document.body.textContent, name: sourceName(location.href), base: sourceURL(location.href) };
       const page = await send('render', { source, options });
       if (current !== generation) return;
       const keepOriginal = rendered && document.documentElement === original;
       bar?.remove();
-      bar = controls(source, toggle);
+      bar = controls(source, toggle, () => document.documentElement === rendered ? document : null);
       controller?.abort();
       controller = new AbortController();
       display(document, page.html, controller.signal);

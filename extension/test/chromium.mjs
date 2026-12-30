@@ -10,12 +10,13 @@ import { chromium } from 'playwright';
 import { THEMES } from '../../site/paths.mjs';
 
 const markdown = [
-  '# Reading list', '', '## Books', '', '[Next](next.md)', '',
+  '# Reading list', '', '## Books', '', '[Next](next.md) [Books](#books)', '',
+  '**閱讀筆記**  ', '第二行', '', '- [x] Finished', '- [ ] Planned', '',
   '| Book | Rank |', '| --- | --- |', '| Z | 2 |', '| A | 1 |', '',
   'Price $x^2$ and "text" ...', '',
   '~~~rust', 'let x = 1;', '~~~', '',
   '~~~mermaid', 'flowchart LR', '  A --> B', '~~~', '',
-  '<script>document.body.remove()</script>', '<img onerror="bad()" alt="empty">',
+  '<script>document.body.remove()</script>', '<img onerror="bad()" alt="empty">', '',
 ].join('\n');
 const gist = 'https://gist.github.com/example/aa11';
 const repo = 'https://github.com/example/demo';
@@ -23,8 +24,8 @@ const files = 'https://files.example.org/docs/';
 const sandbox = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
 async function serve(route) {
-  const { origin, pathname } = new URL(route.request().url());
-  if (origin === 'https://files.example.org' || pathname.includes('/raw/')) {
+  const { origin, hostname, pathname } = new URL(route.request().url());
+  if (hostname === 'files.example.org' || pathname.includes('/raw/')) {
     const contentType = pathname.includes('typed') ? 'text/markdown' : pathname.includes('web') ? 'text/html' : 'text/plain';
     return route.fulfill({
       contentType: contentType + '; charset=utf-8',
@@ -45,6 +46,25 @@ async function theme(page, name) {
     const doc = document.querySelector('iframe')?.contentDocument;
     return doc?.documentElement?.dataset.theme === expected && doc.querySelector('h1') !== null;
   }, name);
+}
+
+async function copy(page, rich) {
+  await page.bringToFront();
+  await page.locator('header.app-bar, nav.mhtml-reader').getByRole('button', { name: '複製', exact: true }).click();
+  const message = rich ? '已複製美化版與 Markdown 原文' : '已複製 Markdown 原文';
+  await page.getByText(message, { exact: true }).waitFor();
+}
+
+function checkRichText(html, url) {
+  assert.match(html, /<h1[^>]*>Reading list<\/h1>/);
+  assert.match(html, /<strong>閱讀筆記<\/strong>/);
+  assert.match(html, /<th[^>]*>Book<\/th>/);
+  assert.match(html, /<pre[^>]*style="[^"]*background-color/);
+  assert.ok(html.includes('href="' + new URL('next.md', url).href + '"'));
+  assert.ok(html.includes('href="' + url + '#books"'));
+  assert.doesNotMatch(html, /(?:chrome|moz|safari-web)-extension:/);
+  assert.ok(html.includes('[x]') && html.includes('[ ]'));
+  assert.doesNotMatch(html, /<script|<button|<input|<style|onerror=|token=secret|document.body.remove|table-tools|code-lang|col-resize|h-anchor|顯示原文|偏好設定/i);
 }
 
 test('unpacked extension', { timeout: 90000 }, async (t) => {
@@ -260,6 +280,137 @@ test('unpacked extension', { timeout: 90000 }, async (t) => {
     await options.waitForFunction(async () => !Object.keys(await chrome.storage.session.get(null)).length);
     await github.close();
   });
+
+  await t.test('copy follows the visible mode and never derives Markdown from the rendered text', async () => {
+    const rows = Array.from({ length: 10 }, (_, i) => '| Note ' + i + ' | ' + (i + 3) + ' |');
+    const original = markdown.replace('| A | 1 |', ['| A | 1 |', ...rows].join('\n'));
+    const [reader] = await Promise.all([
+      context.waitForEvent('page'),
+      options.evaluate((data) => chrome.runtime.sendMessage({ type: 'open', data }),
+        { name: 'books.md', markdown: original, base: files + 'books.md?token=secret#start' }),
+    ]);
+    const frame = reader.frameLocator('iframe');
+    await frame.locator('.th-sort').first().click();
+    // Inspect the actual ClipboardItem without overwriting a developer's clipboard.
+    await reader.evaluate(() => {
+      document.execCommand = () => false;
+      Object.defineProperty(navigator, 'clipboard', { value: {
+        async write(items) {
+          window.written = await Promise.all(items.map(async (item) => {
+            const data = {};
+            for (const type of item.types) data[type] = await (await item.getType(type)).text();
+            return data;
+          }));
+        },
+        async writeText(text) { window.written = [{ 'text/plain': text }]; },
+      } });
+    });
+    await copy(reader, true);
+    const items = await reader.evaluate(() => window.written);
+    assert.equal(items.length, 1);
+    assert.deepEqual(Object.keys(items[0]), ['text/html', 'text/plain']);
+    assert.equal(items[0]['text/plain'], original);
+    const rich = items[0]['text/html'];
+    checkRichText(rich, files + 'books.md');
+    assert.match(rich, /<math\b/);
+    assert.match(rich, /<img[^>]+data:image\/svg\+xml/);
+    assert.match(rich, />A<\/td>[\s\S]*>Z<\/td>/);
+    assert.equal(await frame.locator('.th-sort').count(), 2);
+    await frame.locator('input[type=search]').fill('Note 2');
+    await copy(reader, true);
+    const [filtered] = await reader.evaluate(() => window.written);
+    assert.match(filtered['text/html'], />Note 2<\/td>/);
+    assert.doesNotMatch(filtered['text/html'], />Note 1<\/td>/);
+    assert.equal(filtered['text/plain'], original);
+    await reader.locator('#original').click();
+    await copy(reader, false);
+    assert.deepEqual(await reader.evaluate(() => window.written), [{ 'text/plain': original }]);
+    await reader.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(); });
+    await reader.locator('#copy').click();
+    await reader.getByText('複製失敗', { exact: false }).waitFor();
+    assert.ok(await reader.locator('#copy').isEnabled());
+    await input('contentOnly').check();
+    await reader.locator('#original').click();
+    await frame.locator('math').waitFor({ state: 'detached' });
+    await copy(reader, true);
+    const [basic] = await reader.evaluate(() => window.written);
+    assert.equal(basic['text/plain'], original);
+    assert.match(basic['text/html'], /<strong>閱讀筆記<\/strong>/);
+    assert.doesNotMatch(basic['text/html'], /font-family|background-color|<math|<svg/);
+    await reader.close();
+  });
+
+  // Only run in an isolated environment. This exercises real paste events,
+  // including on HTTP where navigator.clipboard is unavailable.
+  if (process.env.MHTML_TEST_CLIPBOARD === '1') {
+    await t.test('paste rich text and unmodified Markdown from the reader and Raw tabs', async () => {
+      const target = await context.newPage();
+      await target.setContent('<textarea></textarea><div contenteditable="true"></div>');
+      await target.evaluate(() => {
+        document.addEventListener('paste', ({ clipboardData }) => {
+          window.pasted = Object.fromEntries(clipboardData.types.map((type) => [type, clipboardData.getData(type)]));
+        });
+      });
+      const paste = process.platform === 'darwin' ? 'Meta+v' : 'Control+v';
+      async function verify(page, url) {
+        for (const rich of [true, false]) {
+          if (!rich) await page.getByRole('button', { name: '顯示原文' }).click();
+          await copy(page, rich);
+          await target.bringToFront();
+          const plain = target.locator('textarea');
+          await plain.fill('');
+          await plain.press(paste);
+          assert.equal(await plain.inputValue(), markdown);
+          const editor = target.locator('[contenteditable]');
+          // Clearing text alone can leave an empty heading at the insertion point.
+          await editor.evaluate((element) => element.replaceChildren());
+          await editor.press(paste);
+          const data = await target.evaluate(() => window.pasted);
+          assert.equal(data['text/plain'], markdown);
+          if (rich) {
+            checkRichText(data['text/html'], url);
+            assert.equal(await editor.locator('h1').textContent(), 'Reading list');
+            assert.equal(await editor.locator('strong').textContent(), '閱讀筆記');
+          } else {
+            assert.deepEqual(data, { 'text/plain': markdown });
+            assert.equal(await editor.locator('h1, strong').count(), 0);
+          }
+        }
+      }
+      await input('autoConvert').check();
+      await select('dark');
+      const raw = await context.newPage();
+      await raw.goto(files + 'typed.md?token=secret');
+      await raw.locator('html[data-theme="dark"] h1').waitFor();
+      const [reader] = await Promise.all([context.waitForEvent('page'), raw.getByText('另開閱讀器').click()]);
+      await theme(reader, 'dark');
+      await verify(reader, files + 'typed.md');
+      await reader.close();
+      await verify(raw, files + 'typed.md');
+      const http = files.replace('https:', 'http:');
+      await raw.goto(http + 'plain.md?token=secret');
+      await verify(raw, http + 'plain.md');
+      await raw.close();
+      // With no source URL, Chromium would turn relative links and images
+      // into chrome-extension:// links while writing the HTML.
+      const note = '[Local](notes.md) ![Cover](cover.png) [Web](https://example.org/?rev=1)';
+      const [local] = await Promise.all([
+        context.waitForEvent('page'),
+        options.evaluate((markdown) => chrome.runtime.sendMessage({
+          type: 'open', data: { name: 'notes.md', markdown },
+        }), note),
+      ]);
+      await copy(local, true);
+      await target.bringToFront();
+      await target.locator('textarea').press(paste);
+      const pasted = await target.evaluate(() => window.pasted);
+      assert.equal(pasted['text/plain'], note);
+      assert.doesNotMatch(pasted['text/html'], /-extension:|notes\.md|cover\.png/);
+      assert.match(pasted['text/html'], /Local.*Cover.*https:\/\/example.org\/\?rev=1/);
+      await local.close();
+      await target.close();
+    });
+  }
 
   await t.test('Issue, comment and pull request actions use their own original Markdown', async () => {
     const page = await context.newPage();

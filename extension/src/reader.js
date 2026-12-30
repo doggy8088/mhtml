@@ -1,5 +1,6 @@
 import { fileName } from '../../site/src/assets/js/files.js';
 import { api, settings } from './api.js';
+import { bindCopy } from './clipboard.js';
 import { preview } from './preview.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +40,7 @@ async function update() {
     const lines = [...new Set(page.warnings.map(({ line }) => line))];
     $('status').textContent = lines.length ? '第 ' + lines.slice(0, 10).join('、') + ' 行的強調標記在 GitHub 上可能顯示為原文。' : '';
     $('download').disabled = false;
+    $('copy').disabled = false;
   } catch (error) {
     $('status').textContent = error.message;
   }
@@ -50,6 +52,7 @@ $('original').addEventListener('click', () => {
   $('source').hidden = !raw;
   $('original').textContent = raw ? '美化版' : '顯示原文';
   $('original').setAttribute('aria-pressed', String(raw));
+  $('copy').disabled = !raw && !page;
 });
 $('download').addEventListener('click', () => {
   const link = document.createElement('a');
@@ -68,6 +71,8 @@ async function start() {
     source = await readSource();
     $('source').textContent = source.markdown;
     $('filename').textContent = source.name;
+    bindCopy($('copy'), source, () =>
+      $('source').hidden ? $('preview').querySelector('iframe').contentDocument : null);
     $('original').disabled = false;
     api.storage.onChanged.addListener((_, area) => {
       if (area === 'local') update();

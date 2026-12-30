@@ -1,6 +1,6 @@
 import { createConverterLoader } from '../../site/src/assets/js/converter.js';
 import { api, themes } from './api.js';
-import { preferences, renderRequest } from './settings.js';
+import { preferences, renderRequest, sourceURL } from './settings.js';
 import { gistRawURL, rawSource } from './github-source.js';
 
 // This disposable cache can disappear between any two messages.
@@ -11,6 +11,7 @@ async function render({ source, options }) {
 }
 
 async function openReader(source) {
+  if (source.base) source.base = sourceURL(source.base);
   // The address bar, history and persistent preferences never get the Markdown.
   const tab = await api.tabs.create({ url: api.runtime.getURL('reader.html') });
   await api.storage.session.set({ ['document:' + tab.id]: source });

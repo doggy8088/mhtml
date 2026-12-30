@@ -119,9 +119,16 @@ details[open] summary { margin-bottom: 10px; }
 .expanded .work { flex: 1; }
 .expanded form, .expanded .app-bar { display: none; }
 .reader .app-bar { gap: 8px; padding-block: 9px; }
+.reader-actions { display: flex; gap: inherit; flex-wrap: wrap; }
 .reader .brand { font-size: 19px; }
 .reader h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; margin-inline-start: 6px; }
 .reader #status { padding: 8px var(--gap); background: var(--light); }
+.reader .copy-status {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1;
+  width: max-content; max-width: 90vw; pointer-events: none; padding: 9px 14px; border-radius: 8px;
+  background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 580;
+}
+.reader .copy-status:empty { padding: 0; }
 .reader #source { overflow: auto; flex: 1; background: var(--paper); padding: var(--gap); white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 Spline, ui-monospace, monospace; }
 dialog {
   width: min(660px, 94vw); padding: 0; border: 0; border-radius: 13px;
@@ -154,16 +161,18 @@ dialog::backdrop { background: #11112770; }
   button { font-size: 13px; padding: 5px 8px; }
   .auto.row { font-size: 14px; }
   .row { min-height: 44px; }
-  .reader h1 { flex-basis: 80%; }
 }
 @media (max-width: 560px) {
   .options #status { order: 4; font-size: 12px; flex-basis: 100%; }
   .options .brand { font-size: 0; gap: 0; }
   .options .app-bar { padding-inline: 12px; gap: 6px; }
   .app-bar h1 { min-width: 5em; }
-  .reader .app-bar { justify-content: space-between; }
-  .reader h1 { flex-basis: 50%; }
+  .reader-actions { flex-basis: 100%; justify-content: space-between; }
   #themes { gap: 12px 10px; }
+}
+@media (max-width: 380px) {
+  .reader .app-bar { gap: 4px; padding-inline: 8px; }
+  .reader button { padding-inline: 6px; }
 }
 @media (forced-colors: active) {
   .row:not(.auto) input { appearance: auto; }

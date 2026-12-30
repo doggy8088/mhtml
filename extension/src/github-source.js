@@ -1,4 +1,4 @@
-import { markdownExtension, sourceBase, sourceName } from './settings.js';
+import { markdownExtension, sourceName, sourceURL } from './settings.js';
 
 export function markdownURL(href) {
   const url = new URL(href);
@@ -35,7 +35,7 @@ export async function rawSource(href) {
   if (!['text/plain', 'text/markdown', 'text/x-markdown'].includes(type)) {
     throw new Error('回應不是 Markdown，請確認原始檔的讀取權限。');
   }
-  return { markdown: await response.text(), name: sourceName(href), base: sourceBase(response.url) };
+  return { markdown: await response.text(), name: sourceName(href), base: sourceURL(response.url) };
 }
 
 // The active repository tab can also be a code of conduct, security policy, etc.
