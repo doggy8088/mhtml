@@ -12,6 +12,7 @@
   <header class="app-bar">
     <span class="brand"><img width="24" height="24" src="icons/logo.svg" alt="">mhtml</span>
     <h1 id="filename"></h1>
+    <div id="theme-picker"></div>
     <div class="reader-actions">
       <button id="original" class="quiet" type="button" aria-pressed="false" disabled>顯示原文</button>
       <button id="copy" class="quiet" type="button" disabled>複製</button>
@@ -20,7 +21,9 @@
     </div>
   </header>
   <span id="status" role="status">正在開啟文件…</span>
-  <main id="preview" class="paper"></main>
-  <pre id="source" hidden></pre>
+  <main class="paper">
+    <div id="preview"></div>
+    <pre id="source" hidden></pre>
+  </main>
 </body>
 </html>

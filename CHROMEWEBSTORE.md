@@ -16,7 +16,9 @@
 
 在 GitHub 或 Gist 閱讀 Markdown 時，按一下 Raw 左邊的「美化版」，就能在新分頁閱讀文件，隨時切回原文。
 
-按工具列上的 mhtml 圖示，從六個內建主題中選擇喜歡的版面，開啟目錄、程式碼語法上色、數學公式或 Mermaid 圖表。你可以在預覽區看到變更，設定會自動儲存。
+按預覽上方的主題名稱，直接選擇六個內建主題之一，或用兩側的箭頭逐一比較。切換主題時會保留閱讀位置與表格排序。偏好設定會自動儲存，其他已開啟的閱讀器也會一起更新。
+
+按工具列上的 mhtml 圖示，可開啟目錄、程式碼語法上色、數學公式或 Mermaid 圖表。偏好設定也支援即時預覽和放大預覽。
 
 常讀 Markdown 原始檔時，可勾選「自動將原生 Markdown 轉成 mhtml 版本」。下次開啟網站提供的 .md 純文字或 Markdown 文件時，就會直接顯示排版結果。
 
@@ -36,7 +38,7 @@
 | --- | --- |
 | 128 × 128 圖示 | [icon-128.png](extension/icons/icon-128.png) |
 | 1280 × 800 偏好設定與即時預覽 | [extension-options.png](docs/extension-options.png) |
-| 1280 × 800 閱讀器與表格操作 | [extension-reader.png](docs/extension-reader.png) |
+| 1280 × 800 閱讀器、主題選單與表格操作 | [extension-reader.png](docs/extension-reader.png) |
 | 商店套件 | 在專案根目錄執行 `make extension-pack`，使用 `extension/dist/mhtml-chrome.zip`。 |
 
 ## 權限與資料使用
@@ -61,4 +63,4 @@
 
 | 版本 | 日期 | 內容 | 狀態 |
 | --- | --- | --- | --- |
-| 0.8.0 | 2026-12-30 | GitHub、Gist、自動排版、內建主題、複製與 HTML 匯出 | 本機草稿，尚未送審。 |
+| 0.8.0 | 2026-12-30 | GitHub、Gist、自動排版、預覽時快速切換主題、複製與 HTML 匯出 | 本機草稿，尚未送審。 |

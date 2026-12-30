@@ -35,6 +35,17 @@ make extensions
 
 若已有本機檔案或文字，在偏好設定按「開啟 Markdown」。貼上原文、選擇檔案或把檔案拖進文字框，視需要填寫文件標題，再按「用閱讀器開啟」。原文欄位也支援 `Ctrl+Enter` 和 `⌘+Enter`。擴充功能只會讀取你提供的內容。若圖片使用相對路徑，請將匯出的 HTML 存到原始檔所在的資料夾，保留原有的圖片目錄結構。
 
+## 快速切換閱讀主題
+
+在[閱讀器](src/reader.html)、[自動排版的原始檔分頁](src/raw.js)或[偏好設定](src/options.html)的即時與放大預覽，使用上方的[主題選單](src/theme-picker.js)。
+
+1. 按目前的主題名稱，直接選擇跟隨系統、淺色、深色、航空信、花磚或夜市。
+2. 按名稱兩側的箭頭，依序比較主題。用鍵盤時，按 `Tab` 將焦點移到選單或箭頭，再按 `←` 或 `→`。第一個和最後一個主題會循環切換。
+
+**選擇會自動儲存，並同步到同一瀏覽器設定檔中已開啟的預覽。** 只切換主題時，閱讀器會保留正在閱讀的段落、表格的排序與篩選，以及已繪製的圖表。複製美化版與下載 HTML 會使用目前的主題。
+
+顯示原文時，請先按「美化版」。如果選單顯示「只顯示內容」，請先在偏好設定取消勾選該選項。
+
 ## 複製整份文件
 
 在[閱讀器](src/reader.html)或[自動排版的原始檔分頁](src/raw.js)，按上方的「複製」。不需要先選取文字。
@@ -67,10 +78,13 @@ make extension-test
 cd extension && ./node_modules/.bin/playwright install --no-shell chromium && cd ..
 make extension-browser-test
 MHTML_CHANNEL=msedge make extension-browser-test
+extension/node_modules/.bin/playwright install webkit
+node --test extension/test/webkit.mjs
 make extension-pack
 ```
 
 - [單元測試](test) 會檢查網址、偏好設定、四種套件與 WebAssembly 輸出。[瀏覽器測試](test/chromium.mjs) 使用獨立設定檔和模擬網頁，會操作按鈕、切換主題、匯出 CSV 與離線 HTML。測試 Edge 需已安裝 Microsoft Edge。
+- [WebKit 測試](test/webkit.mjs) 使用 Safari 套件和本機 WebAssembly，模擬擴充功能 API，檢查切換主題前後的表格操作與文件指令碼限制。實際安裝仍需在 Safari 中驗證。
 - 一般測試會攔截剪貼簿寫入並核對格式。若要測試實際貼到文字框與 HTML 編輯器的結果，請在隔離環境執行 `MHTML_TEST_CLIPBOARD=1 make extension-browser-test`。**此測試會覆寫該環境的剪貼簿。**
 - `make site-test` 會比對 [WebAssembly 與 CLI 的 HTML](../site/test/converter.test.mjs)。`make check` 執行 Rust、npm 包裝程式與版本腳本的測試。
 - `make extension-pack` 會在 `extension/dist/` 產生 `mhtml-chrome.zip`、`mhtml-edge.zip`、`mhtml-firefox.zip`、`mhtml-safari.zip`。這些 ZIP 未簽署。更新後，重新載入擴充功能並重新整理網頁。

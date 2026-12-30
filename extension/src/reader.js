@@ -2,11 +2,15 @@ import { fileName } from '../../site/src/assets/js/files.js';
 import { api, settings } from './api.js';
 import { bindCopy } from './clipboard.js';
 import { preview } from './preview.js';
+import { themePicker } from './theme-picker.js';
 
 const $ = (id) => document.getElementById(id);
 const render = preview($('preview'));
+const showTheme = themePicker($('theme-picker'), (message) => { $('status').textContent = message; });
 let source;
 let page;
+let options;
+let revision = 0;
 
 // The tab may load before tabs.create() resolves in the background. Subscribe
 // first, then look for an existing document (including on reload).
@@ -31,10 +35,15 @@ async function readSource() {
 }
 
 async function update() {
+  const id = ++revision;
   $('download').disabled = true;
   try {
-    const next = await render(source, await settings());
-    if (!next) return;
+    const latest = await settings();
+    if (id !== revision) return;
+    options = latest;
+    showTheme(options, !$('source').hidden);
+    const next = await render(source, options);
+    if (!next || id !== revision) return;
     page = next;
     document.title = page.title + ' · mhtml';
     const lines = [...new Set(page.warnings.map(({ line }) => line))];
@@ -42,16 +51,17 @@ async function update() {
     $('download').disabled = false;
     $('copy').disabled = false;
   } catch (error) {
-    $('status').textContent = error.message;
+    if (id === revision) $('status').textContent = error.message;
   }
 }
 
 $('original').addEventListener('click', () => {
   const raw = $('source').hidden;
-  $('preview').hidden = raw;
+  $('preview').inert = raw;
   $('source').hidden = !raw;
   $('original').textContent = raw ? '美化版' : '顯示原文';
   $('original').setAttribute('aria-pressed', String(raw));
+  if (options) showTheme(options, raw);
   $('copy').disabled = !raw && !page;
 });
 $('download').addEventListener('click', () => {

@@ -2,13 +2,14 @@ import { bindMarkdownFile } from '../../site/src/assets/js/files.js';
 import { api, send, settings, themes } from './api.js';
 import { defaults } from './settings.js';
 import { preview } from './preview.js';
+import { themeLabels, themePicker } from './theme-picker.js';
 import markdown from './sample.md';
 
 const $ = (id) => document.getElementById(id);
 const form = $('settings');
 const fields = form.elements;
 const render = preview($('preview'));
-const labels = { auto: '跟隨系統', light: '淺色', dark: '深色', airmail: '航空信', majolica: '花磚', 'night-market': '夜市' };
+const showTheme = themePicker($('theme-picker'), (message) => status(message, true));
 const cssFields = { accent: 'color', width: 'max-width', font: 'font-family', fontSize: 'font-size' };
 const sample = { markdown, name: '週末讀書會.md' };
 
@@ -21,7 +22,7 @@ for (const theme of themes) {
   const cover = document.createElement('span');
   cover.className = 'cover ' + theme;
   cover.setAttribute('aria-hidden', 'true');
-  label.append(radio, cover, labels[theme]);
+  label.append(radio, cover, themeLabels[theme]);
   $('themes').append(label);
 }
 
@@ -67,7 +68,7 @@ function sync(options) {
       || (!options.defaultStyle && input.name === 'enhance');
   }
   $('toc-title').hidden = plain || !options.toc;
-  $('theme-name').textContent = plain ? '只顯示內容' : labels[options.theme];
+  showTheme(options);
 }
 
 let revision = 0;
@@ -92,6 +93,16 @@ async function update(save) {
 
 form.addEventListener('submit', (event) => event.preventDefault());
 form.addEventListener('change', () => update(true));
+// A preview or another open document can change the theme. Only synchronize
+// this field so other edits in progress aren't replaced or written back.
+api.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.theme) return;
+  const value = changes.theme.newValue;
+  const theme = themes.includes(value) ? value : defaults.theme;
+  if (fields.theme.value === theme) return;
+  fields.theme.value = theme;
+  update(false);
+});
 $('reset').addEventListener('click', () => {
   fill(defaults);
   update(true);

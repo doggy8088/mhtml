@@ -10,19 +10,24 @@ const read = (file) => readFileSync(file, 'utf8');
 const version = read(ROOT + '/Cargo.toml').match(/^version = "(.+)"/m)[1];
 const manifest = JSON.parse(read(dir + 'manifest.json'));
 manifest.version = version;
-// Serve the existing illustrations from a packaged content stylesheet too.
-// Firefox applies the host's img-src policy to a style node on a raw file.
+// Only the repository's built-in artwork can become inline SVG on Raw pages.
+// The same assets also supply the reader and standalone HTML through WASM.
 const art = ['airmail', 'majolica', 'night-market'].flatMap((name) =>
   read(ROOT + '/assets/themes/' + name + '/style.css').match(/--[\w-]+: url\("data:image\/svg\+xml,[\s\S]*?"\);/g));
+const illustrations = Object.fromEntries(art.map((value) => {
+  const name = value.slice(2, value.indexOf(':'));
+  const svg = value.slice(value.indexOf('<svg'), value.indexOf('</svg>') + 6);
+  return [name, svg.replace(/\\\r?\n/g, '').replaceAll('%23', '#')];
+}));
 const bundled = await build({
   absWorkingDir: dir,
   entryPoints: ['background', 'github', 'raw', 'options', 'reader'].map((file) => 'src/' + file + '.js'),
   bundle: true,
-  loader: { '.md': 'text' },
+  loader: { '.md': 'text', '.css': 'text' },
   write: false,
   outdir: 'dist',
   target: ['chrome112', 'firefox115', 'safari16.4'],
-  define: { MHTML_THEMES: JSON.stringify(THEMES) },
+  define: { MHTML_THEMES: JSON.stringify(THEMES), MHTML_ART: JSON.stringify(illustrations) },
   // Run the same trusted code the CLI embeds, with the preview's document.
   // Never execute script text parsed from a rendered document.
   plugins: [{
@@ -60,6 +65,7 @@ for (const browser of ['chrome', 'edge', 'firefox', 'safari']) {
   writeFileSync(out + '/manifest.json', JSON.stringify(config, null, 2) + '\n');
   for (const file of bundled.outputFiles) writeFileSync(out + '/' + file.path.split(/[\\/]/).pop(), file.contents);
   for (const file of ['github.css', 'options.html', 'reader.html', 'ui.css']) cpSync(dir + 'src/' + file, out + '/' + file);
+  // Use the same drawings for the options page's six theme cards.
   writeFileSync(out + '/art.css', ':root[data-mhtml-reader] {\n' + art.join('\n') + '\n}\n' + read(dir + 'src/art.css'));
   cpSync(dir + 'icons', out + '/icons', { recursive: true });
   cpSync(SITE + '/static/icons/icon-32.png', out + '/icons/icon-32.png');

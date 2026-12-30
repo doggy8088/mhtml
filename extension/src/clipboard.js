@@ -40,7 +40,7 @@ function richText(doc, base) {
   for (const sort of article.querySelectorAll('button.th-sort')) sort.replaceWith(...sort.childNodes);
   for (const box of article.querySelectorAll('input[type=checkbox]')) box.replaceWith(box.checked ? '[x] ' : '[ ] ');
   for (const node of article.querySelectorAll(
-    'script,button,input,.table-tools,.col-resize,.code-lang,.h-anchor,.doc-meta,[hidden]',
+    'script,button,input,.table-tools,.col-resize,.code-lang,.h-anchor,.doc-meta,.mhtml-art,[hidden]',
   )) node.remove();
   for (const svg of article.querySelectorAll('.mermaid-rendered svg')) {
     const image = detached.createElement('img');

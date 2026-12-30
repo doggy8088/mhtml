@@ -88,6 +88,7 @@ test('unpacked extension', { timeout: 90000 }, async (t) => {
   });
   const input = (name) => options.locator('input[name="' + name + '"]');
   const select = (name) => options.locator('label:has(input[value="' + name + '"])').click();
+  const picker = (page) => page.getByRole('combobox', { name: '閱讀主題' });
 
   await t.test('themes, responsive preview, feature controls and persistent preferences', async () => {
     await theme(options, 'auto');
@@ -127,6 +128,123 @@ test('unpacked extension', { timeout: 90000 }, async (t) => {
     await theme(options, 'auto');
     assert.equal(await input('toc').isChecked(), false);
     await options.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  await t.test('quick theme changes sync, retain interactions and update the export', async (t) => {
+    await input('autoConvert').check();
+    await input('toc').check();
+    const raw = await context.newPage();
+    t.after(() => raw.close());
+    await raw.goto(files + 'reading.md');
+    const [reader] = await Promise.all([context.waitForEvent('page'), raw.getByText('另開閱讀器').click()]);
+    t.after(() => reader.close());
+    const pages = [reader, raw, options];
+    async function synced(name) {
+      await Promise.all([theme(reader, name), theme(options, name), raw.locator('html[data-theme="' + name + '"] h1').waitFor()]);
+      for (const page of pages) assert.equal(await picker(page).inputValue(), name);
+      assert.ok(await options.locator('input[value="' + name + '"]').isChecked());
+    }
+    await synced('auto');
+    assert.deepEqual(await picker(reader).evaluate((el) => [...el.options].map((o) => o.value)), THEMES);
+    const frame = reader.frameLocator('iframe');
+    await frame.locator('.th-sort').first().click();
+    const diagram = await frame.locator('.mermaid-rendered svg').elementHandle();
+    await raw.getByRole('button', { name: '上一個主題' }).click();
+    await synced('night-market');
+    await reader.getByRole('button', { name: '下一個主題' }).click();
+    await synced('auto');
+    await picker(raw).press('ArrowRight');
+    await synced('light');
+    await picker(reader).press('ArrowLeft');
+    await synced('auto');
+    await options.locator('#expand').click();
+    await picker(options).selectOption('airmail');
+    await synced('airmail');
+    assert.equal(await frame.locator('.air-cover').count(), 1);
+    assert.equal(await raw.locator('.air-cover .mhtml-art svg:visible').count(), 2);
+    assert.equal(await diagram.evaluate((node) => node.isConnected), true);
+    assert.equal(await frame.locator('tbody td').first().textContent(), 'A');
+    assert.ok(await input('toc').isChecked());
+    const [download] = await Promise.all([reader.waitForEvent('download'), reader.locator('#download').click()]);
+    const html = await readFile(await download.path(), 'utf8');
+    assert.match(html, /data-theme="airmail"/);
+    assert.doesNotMatch(html, /theme-picker|上一個主題/);
+    await reader.locator('#original').click();
+    await raw.getByText('顯示原文').click();
+    for (const page of [raw, reader]) assert.ok(await picker(page).isDisabled());
+    await options.getByRole('button', { name: '下一個主題' }).click();
+    await theme(options, 'majolica');
+    assert.equal(await reader.locator('#source').textContent(), markdown);
+    assert.equal(await raw.locator('pre').textContent(), markdown);
+    await reader.locator('#original').click();
+    await raw.getByText('美化版').click();
+    await synced('majolica');
+    assert.equal(await frame.locator('.air-cover').count(), 0);
+    assert.equal(await raw.locator('body > .mhtml-art svg:visible').count(), 2);
+    await options.locator('#expand').click();
+    await input('contentOnly').check();
+    for (const page of pages) await page.locator('.theme-picker select:disabled').waitFor();
+    await input('contentOnly').uncheck();
+    await synced('majolica');
+    for (const page of pages) {
+      assert.ok(await picker(page).isEnabled());
+      await page.setViewportSize({ width: 320, height: 740 });
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    }
+    await options.setViewportSize({ width: 1280, height: 800 });
+    await reader.reload();
+    await synced('majolica');
+  });
+
+  await t.test('changing the theme only saves that preference and reports storage errors', async () => {
+    await picker(options).selectOption('light');
+    await theme(options, 'light');
+    assert.deepEqual(await options.evaluate(() => chrome.storage.local.get(null)), { theme: 'light' });
+    await options.evaluate(() => {
+      chrome.storage.local.set = async () => { throw new Error('Storage failed'); };
+    });
+    await options.getByRole('button', { name: '下一個主題' }).click();
+    await options.locator('#status.error').waitFor();
+    assert.equal(await picker(options).inputValue(), 'light');
+    await theme(options, 'light');
+    assert.equal(await options.locator('input[value=light]').isChecked(), true);
+  });
+
+  await t.test('rapid changes keep the same passage in view in both readers', async (t) => {
+    const raw = await context.newPage();
+    t.after(() => raw.close());
+    await input('autoConvert').check();
+    await raw.route('**/long.md', (route) => route.fulfill({
+      contentType: 'text/plain; charset=utf-8', headers: { 'content-security-policy': sandbox },
+      body: markdown + Array.from({ length: 30 }, (_, i) => '\n\n## Section ' + i + '\n\n' + 'Text '.repeat(100)).join(''),
+    }));
+    await raw.goto(files + 'long.md');
+    const [reader] = await Promise.all([context.waitForEvent('page'), raw.getByText('另開閱讀器').click()]);
+    t.after(() => reader.close());
+    const passages = [reader.frameLocator('iframe'), raw].map((doc) =>
+      doc.locator('main.markdown-body > h2').filter({ hasText: 'Section 12' }));
+    const offset = (loc) => loc.evaluate((el) => el.getBoundingClientRect().top);
+    for (const passage of passages) {
+      await passage.evaluate((el) => {
+        const doc = el.ownerDocument;
+        const top = el.getBoundingClientRect().top - (doc.querySelector('nav.mhtml-reader')?.offsetHeight || 0) - 8;
+        doc.defaultView.scrollBy({ top, behavior: 'instant' });
+      });
+    }
+    const before = await Promise.all(passages.map(offset));
+    await picker(reader).evaluate((el) => {
+      for (const value of ['dark', 'majolica', 'light', 'airmail']) {
+        el.value = value;
+        el.dispatchEvent(new Event('change'));
+      }
+    });
+    await theme(reader, 'airmail');
+    await raw.locator('html[data-theme="airmail"] h1').waitFor();
+    for (const [i, passage] of passages.entries()) {
+      const after = await offset(passage);
+      assert.ok(Math.abs(after - before[i]) < 2, 'Section moved from ' + before[i] + ' to ' + after);
+    }
+    assert.ok(Math.abs(await offset(raw.locator('nav.mhtml-reader'))) < 1);
   });
 
   await t.test('advanced styles are validated before saving and can be reset', async () => {
@@ -317,8 +435,12 @@ test('unpacked extension', { timeout: 90000 }, async (t) => {
     assert.match(rich, />A<\/td>[\s\S]*>Z<\/td>/);
     assert.equal(await frame.locator('.th-sort').count(), 2);
     await frame.locator('input[type=search]').fill('Note 2');
+    await picker(reader).selectOption('dark');
+    await theme(reader, 'dark');
     await copy(reader, true);
     const [filtered] = await reader.evaluate(() => window.written);
+    const background = await frame.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.ok(filtered['text/html'].includes('background-color: ' + background));
     assert.match(filtered['text/html'], />Note 2<\/td>/);
     assert.doesNotMatch(filtered['text/html'], />Note 1<\/td>/);
     assert.equal(filtered['text/plain'], original);

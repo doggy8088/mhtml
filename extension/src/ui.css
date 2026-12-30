@@ -110,8 +110,8 @@ details[open] summary { margin-bottom: 10px; }
 #themes input:focus-visible + .cover { outline: 3px dashed var(--action); outline-offset: 3px; }
 .work { min-height: 0; display: flex; flex-direction: column; padding: 0 var(--gap) var(--gap); }
 .preview-head { display: flex; align-items: center; gap: 12px; padding-block: 15px; }
-#theme-name { margin-right: auto; color: var(--muted); font-size: 14px; }
-.preview-head button { border-color: transparent; color: var(--action); }
+.preview-head #theme-picker { margin-right: auto; }
+.preview-head #expand { border-color: transparent; color: var(--action); }
 .paper { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .work .paper { background: var(--paper); border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 6px 20px #1910380b; }
 .paper iframe { display: block; width: 100%; height: 100%; border: 0; position: absolute; inset: 0; }
@@ -119,6 +119,7 @@ details[open] summary { margin-bottom: 10px; }
 .expanded .work { flex: 1; }
 .expanded form, .expanded .app-bar { display: none; }
 .reader .app-bar { gap: 8px; padding-block: 9px; }
+.reader #theme-picker { margin-inline-start: auto; }
 .reader-actions { display: flex; gap: inherit; flex-wrap: wrap; }
 .reader .brand { font-size: 19px; }
 .reader h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; margin-inline-start: 6px; }
@@ -129,7 +130,10 @@ details[open] summary { margin-bottom: 10px; }
   background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 580;
 }
 .reader .copy-status:empty { padding: 0; }
-.reader #source { overflow: auto; flex: 1; background: var(--paper); padding: var(--gap); white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 Spline, ui-monospace, monospace; }
+/* Keep the document laid out while showing the source so it retains its
+   scroll position and table widths, including when another tab changes theme. */
+.reader #preview[inert] { visibility: hidden; }
+.reader #source { position: absolute; inset: 0; overflow: auto; background: var(--paper); padding: var(--gap); white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 Spline, ui-monospace, monospace; }
 dialog {
   width: min(660px, 94vw); padding: 0; border: 0; border-radius: 13px;
   background: var(--paper); color: var(--ink); box-shadow: 0 25px 90px #0c0a3733;
@@ -162,17 +166,26 @@ dialog::backdrop { background: #11112770; }
   .auto.row { font-size: 14px; }
   .row { min-height: 44px; }
 }
+@media (max-width: 700px) {
+  .reader-actions { flex-basis: 100%; justify-content: flex-end; }
+}
 @media (max-width: 560px) {
   .options #status { order: 4; font-size: 12px; flex-basis: 100%; }
   .options .brand { font-size: 0; gap: 0; }
   .options .app-bar { padding-inline: 12px; gap: 6px; }
   .app-bar h1 { min-width: 5em; }
-  .reader-actions { flex-basis: 100%; justify-content: space-between; }
+  .reader-actions { justify-content: space-between; }
   #themes { gap: 12px 10px; }
 }
+@media (max-width: 450px) {
+  .reader .brand { font-size: 0; gap: 0; }
+  .preview-head { gap: 6px; }
+  .preview-head h2 { font-size: 14px; white-space: nowrap; }
+}
 @media (max-width: 380px) {
+  .preview-head h2 { display: none; }
   .reader .app-bar { gap: 4px; padding-inline: 8px; }
-  .reader button { padding-inline: 6px; }
+  .reader-actions button { padding-inline: 6px; }
 }
 @media (forced-colors: active) {
   .row:not(.auto) input { appearance: auto; }
