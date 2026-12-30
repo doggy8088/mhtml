@@ -1323,7 +1323,10 @@ fn config_writes_reads_and_removes_a_setting() {
         stdout(&res)
     );
     let text = fs::read_to_string(&cfg).unwrap();
-    assert!(text.contains("\ntheme = \"airmail\"\n"), "{text}");
+    assert!(
+        text.lines().any(|line| line == "theme = \"airmail\""),
+        "{text}"
+    );
     assert!(!text.contains("# theme = \"auto\""), "{text}");
     assert!(text.contains("# mhtml configuration file"), "{text}");
 
