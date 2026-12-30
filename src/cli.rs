@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-use clap::Parser;
+use clap::{Parser, Subcommand};
+
+use crate::config_cmd::Key as ConfigKey;
 
 // The help texts live in assets/help-*.txt so they are easy to edit and review;
 // the tests below keep them in sync with the real flags, config keys and CSS.
@@ -12,10 +14,13 @@ use clap::Parser;
     long_about = include_str!("../assets/help-long-about.txt"),
     after_help = include_str!("../assets/help-after-short.txt"),
     after_long_help = include_str!("../assets/help-after-long.txt"),
-    override_usage = "mhtml [OPTIONS] <INPUT> [OUTPUT]\n       <markdown> | mhtml [OPTIONS]\n       mhtml --init-config | --print-config-path\n       mhtml --init-theme <NAME|PATH> [--full]",
+    override_usage = "mhtml [OPTIONS] <INPUT> [OUTPUT]\n       <markdown> | mhtml [OPTIONS]\n       mhtml config [KEY] [VALUE]...\n       mhtml config --unset KEY\n       mhtml --init-config | --print-config-path\n       mhtml --init-theme <NAME|PATH> [--full]",
     help_template = "{name} {version}\n{usage-heading} {usage}\n\n{about-with-newline}\n{all-args}\n{after-help}"
 )]
 pub struct Cli {
+    #[command(subcommand)]
+    pub command: Option<Command>,
+
     /// Markdown file to convert ('-' reads from stdin; omit it when piping into a preview)
     pub input: Option<String>,
 
@@ -154,13 +159,13 @@ pub struct Cli {
     #[arg(long)]
     pub no_open: bool,
 
-    /// Read settings from this config file instead of the default location
-    /// (also: $MHTML_CONFIG)
-    #[arg(long, value_name = "FILE", conflicts_with = "no_config")]
+    /// Use this config file instead of the default location; `mhtml config` reads
+    /// and writes it (also: $MHTML_CONFIG)
+    #[arg(long, value_name = "FILE", conflicts_with = "no_config", global = true)]
     pub config: Option<PathBuf>,
 
     /// Ignore the config file for this run
-    #[arg(long)]
+    #[arg(long, global = true)]
     pub no_config: bool,
 
     /// Print the default config file location and exit
@@ -179,6 +184,25 @@ pub struct Cli {
     /// With --init-theme: also copy every built-in HTML template
     #[arg(long, requires = "init_theme")]
     pub full: bool,
+}
+
+/// Subcommands; converting Markdown is what mhtml does, so these are few.
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// Read or write a setting in the config file (no KEY lists them all)
+    Config {
+        /// Setting name; omit it to list every setting a conversion would use
+        #[arg(value_name = "KEY")]
+        key: Option<ConfigKey>,
+
+        /// New value (quote it when it has spaces); omit it to print the current one
+        #[arg(value_name = "VALUE", num_args = 1..)]
+        value: Vec<String>,
+
+        /// Remove the setting, back to the built-in default
+        #[arg(long, requires = "key", conflicts_with = "value")]
+        unset: bool,
+    },
 }
 
 /// Resolves a `--x` / `--no-x` flag pair: whichever was given wins, `None` when
@@ -298,12 +322,23 @@ mod help_tests {
         assert!(checked >= 20, "only {checked} examples were checked");
     }
 
+    /// Every long flag of the command, subcommands included.
+    fn flags(command: &clap::Command) -> BTreeSet<String> {
+        let mut found: BTreeSet<String> = command
+            .get_arguments()
+            .filter_map(|arg| arg.get_long().map(|long| format!("--{long}")))
+            .collect();
+        for sub in command.get_subcommands() {
+            found.extend(flags(sub));
+        }
+        found
+    }
+
     #[test]
     fn every_flag_in_the_help_exists() {
         let command = Cli::command();
-        let real: BTreeSet<String> = command
-            .get_arguments()
-            .filter_map(|a| a.get_long().map(|l| format!("--{l}")))
+        let real: BTreeSet<String> = flags(&command)
+            .into_iter()
             .chain(["--help".to_string(), "--version".to_string()])
             .collect();
         for flag in tokens(&all_help(), "--") {
@@ -318,15 +353,21 @@ mod help_tests {
     fn every_user_facing_flag_is_documented() {
         let help = all_help();
         let command = Cli::command();
-        for arg in command.get_arguments() {
-            let Some(long) = arg.get_long() else { continue };
-            if matches!(long, "help" | "version") {
-                continue;
+        let mut flags = Vec::new();
+        let mut collect = |command: &clap::Command| {
+            for arg in command.get_arguments() {
+                let Some(long) = arg.get_long() else { continue };
+                if !matches!(long, "help" | "version") {
+                    flags.push(format!("--{long}"));
+                }
             }
-            assert!(
-                help.contains(&format!("--{long}")),
-                "--{long} is missing from the guide"
-            );
+        };
+        collect(&command);
+        for sub in command.get_subcommands() {
+            collect(sub);
+        }
+        for flag in flags {
+            assert!(help.contains(&flag), "{flag} is missing from the guide");
         }
     }
 

@@ -156,6 +156,19 @@ fn theme_folder(spec: &str, base: Option<&Path>) -> Result<PathBuf> {
     Ok(dir.join(spec))
 }
 
+/// Fails unless `spec` is a built-in theme or an existing theme folder.
+pub fn check_theme(spec: &str, base: Option<&Path>) -> Result<()> {
+    load_theme(spec, base).map(|_| ())
+}
+
+/// Where `mhtml config` writes: `--config`, `$MHTML_CONFIG`, else the default
+/// location.
+pub fn edit_path(cli: &Cli) -> Result<PathBuf> {
+    requested_path(cli)
+        .or_else(default_path)
+        .context("could not determine a config folder for this system")
+}
+
 fn load_theme(spec: &str, base: Option<&Path>) -> Result<Theme> {
     if let Some(theme) = Theme::by_name(spec) {
         return Ok(theme);

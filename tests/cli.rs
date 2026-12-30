@@ -1297,3 +1297,154 @@ fn check_flag_gates_the_exit_code_on_emphasis_warnings() {
         .unwrap();
     assert_eq!(res.status.code(), Some(0), "{}", stderr(&res));
 }
+
+#[test]
+fn config_writes_reads_and_removes_a_setting() {
+    let dir = Scratch::new("config-cmd");
+    let cfg = dir.path().join("team.toml");
+    // --config is a global flag, so it works after the subcommand too.
+    let run = |args: &[&str]| {
+        bin()
+            .arg("config")
+            .arg("--config")
+            .arg(&cfg)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+
+    // A missing file starts as the template, with the commented default line
+    // turned into the setting itself.
+    let res = run(&["theme", "airmail"]);
+    assert!(res.status.success(), "{}", stderr(&res));
+    assert!(
+        stdout(&res).contains("Set theme = \"airmail\""),
+        "{}",
+        stdout(&res)
+    );
+    let text = fs::read_to_string(&cfg).unwrap();
+    assert!(text.contains("\ntheme = \"airmail\"\n"), "{text}");
+    assert!(!text.contains("# theme = \"auto\""), "{text}");
+    assert!(text.contains("# mhtml configuration file"), "{text}");
+
+    // Reading gives the value alone.
+    assert_eq!(stdout(&run(&["theme"])), "airmail\n");
+
+    // Listing shows every setting and where the value comes from.
+    let listed = stdout(&run(&[]));
+    assert!(listed.contains("theme = airmail"), "{listed}");
+    assert!(listed.contains("toc = false"), "{listed}");
+    assert!(listed.contains("# default"), "{listed}");
+    assert!(listed.contains("# unset"), "{listed}");
+
+    // The page uses it.
+    let md = dir.file("a.md", "# Hello\n");
+    let out = dir.path().join("a.html");
+    let res = bin()
+        .arg("--config")
+        .arg(&cfg)
+        .arg(&md)
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(res.status.success(), "{}", stderr(&res));
+    assert!(
+        fs::read_to_string(&out)
+            .unwrap()
+            .contains("data-theme=\"airmail\"")
+    );
+
+    // A list takes one or more values, a switch takes true or false.
+    assert!(run(&["css", "a.css", "b.css"]).status.success());
+    assert_eq!(stdout(&run(&["css"])), "[\"a.css\", \"b.css\"]\n");
+    assert!(run(&["toc", "true"]).status.success());
+    assert_eq!(stdout(&run(&["toc"])), "true\n");
+
+    // Removing goes back to the built-in default.
+    let res = run(&["--unset", "theme"]);
+    assert!(res.status.success(), "{}", stderr(&res));
+    assert!(stdout(&res).contains("Removed theme"), "{}", stdout(&res));
+    assert_eq!(stdout(&run(&["theme"])), "auto\n");
+    assert!(
+        !fs::read_to_string(&cfg)
+            .unwrap()
+            .contains("theme = \"airmail\"")
+    );
+}
+
+#[test]
+fn config_reports_what_the_converter_would_refuse() {
+    let dir = Scratch::new("config-cmd-refused");
+    let cfg = dir.file("config.toml", "toc = true\n");
+    let before = fs::read_to_string(&cfg).unwrap();
+    let run = |args: &[&str]| {
+        bin()
+            .arg("config")
+            .arg("--config")
+            .arg(&cfg)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+
+    let unknown = run(&["themm", "x"]);
+    assert_eq!(unknown.status.code(), Some(2), "{}", stderr(&unknown));
+    assert!(
+        stderr(&unknown).contains("unknown setting"),
+        "{}",
+        stderr(&unknown)
+    );
+
+    let theme = run(&["theme", "nope"]);
+    assert_eq!(theme.status.code(), Some(1), "{}", stderr(&theme));
+    assert!(
+        stderr(&theme).contains("unknown theme"),
+        "{}",
+        stderr(&theme)
+    );
+
+    let accent = run(&["accent", "red; }"]);
+    assert_eq!(accent.status.code(), Some(1));
+    assert!(stderr(&accent).contains("accent"), "{}", stderr(&accent));
+
+    let unset = run(&["--unset", "lang"]);
+    assert_eq!(unset.status.code(), Some(1));
+    assert!(stderr(&unset).contains("not set"), "{}", stderr(&unset));
+
+    // Nothing above touched the file.
+    assert_eq!(fs::read_to_string(&cfg).unwrap(), before);
+}
+
+#[test]
+fn config_uses_the_default_location_and_creates_it() {
+    let dir = Scratch::new("config-cmd-home");
+    let home = dir.path();
+    let run = |args: &[&str]| {
+        bin()
+            .env("HOME", home)
+            .env("XDG_CONFIG_HOME", home)
+            .env("APPDATA", home)
+            .arg("config")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+
+    let listed = run(&[]);
+    assert!(listed.status.success(), "{}", stderr(&listed));
+    assert!(
+        stdout(&listed).contains("theme = auto"),
+        "{}",
+        stdout(&listed)
+    );
+    assert!(
+        stderr(&listed).contains("no config file"),
+        "{}",
+        stderr(&listed)
+    );
+
+    let wrote = run(&["theme", "airmail"]);
+    assert!(wrote.status.success(), "{}", stderr(&wrote));
+    assert!(stdout(&wrote).contains("Created"), "{}", stdout(&wrote));
+    assert_eq!(stdout(&run(&["theme"])), "airmail\n");
+}

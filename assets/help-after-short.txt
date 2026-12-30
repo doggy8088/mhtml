@@ -3,6 +3,7 @@ EXAMPLES:
   mhtml README.md out.html --theme dark Dark theme
   mhtml doc.md out.html --css my.css    Add your own stylesheet
   mhtml --init-theme corp               Create a custom theme, used with --theme corp
+  mhtml config theme airmail           Set the default theme in the config file
   mhtml README.md                       Preview in the default browser
   mhtml doc.md --content-only           Preview plain content for copying
   cat doc.md | mhtml - -                Read stdin, write stdout

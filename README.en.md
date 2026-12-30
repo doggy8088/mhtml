@@ -24,7 +24,7 @@ mhtml README.md out.html --theme dark --css my.css
 - **Decorated themes** — `airmail`, `majolica` and `night-market`, with their pictures embedded in the page. See [Decorated themes](#decorated-themes).
 - **Adaptive presentation** — on by default (`--no-enhance` to turn off): sticky side outline for long documents, property grids and cards for compact lists, sortable/filterable/resizable tables (sortable from 2 rows, drag a header to move its column) with sticky headers and a reset control, hover-revealed copy icons on code blocks, and CJK-aware `<html lang>` and line spacing.
 - **Easy styling** — CSS variables, shortcut flags, your own `.css` files, or a config file.
-- **Config file** — keep your preferences in the OS-standard config folder; command-line flags override it per run.
+- **Config file** — keep your preferences in the OS-standard config folder; command-line flags override it per run, and `mhtml config theme airmail` writes one setting without opening the file.
 - **Broad syntax support** — CommonMark, GFM (tables, task lists, strikethrough, footnotes, alerts), definition lists, front matter, syntax-highlighted code, LaTeX math (MathML, offline; tolerant of loose spacing such as `$ L $`), Mermaid diagrams (embedded Ondine renderer, works offline), table of contents.
 - **CJK-friendly emphasis and checking** — `**label:**value` and `**「quoted」**` style markers pair up next to CJK or fullwidth punctuation (strict CommonMark and GitHub leave the `**` literal); unpaired markers always print a line-numbered warning on stderr, and `--check` turns them into a non-zero exit code for CI.
 - **Safe by default** — output is sanitized (no `<script>`, `onerror`, `javascript:`…; inline `data:image/...` images are kept); opt out with `--unsafe-html`.
@@ -71,7 +71,7 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 
 Preview files are named `<name>-<mhtml version>-<content hash>.html` (name is `Markdown` for stdin): the same page always gets the same path, while other content, flags or a new version get a new file, so an open browser tab is never overwritten.
 
-Main flags: `-t/--theme <NAME|PATH>`, `--init-theme <NAME|PATH>` (with `--full`), `-c/--css <FILE|URL>` (repeatable), `--no-default-style`, `--accent`, `--width`, `--font`, `--font-size`, `--title`, `--lang`, `--toc`, `--toc-title`, `--no-highlight`, `--no-math`, `--no-mermaid`, `--content-only`, `--smart-punctuation`, `--unsafe-html`, `--check`, `--base`, `--config`, `--no-config`, `--init-config`, `--print-config-path`. Run `mhtml --help` for details. Every on/off flag has an opposite (`--toc` / `--no-toc`) so a single run can override the config file.
+Main flags: `-t/--theme <NAME|PATH>`, `--init-theme <NAME|PATH>` (with `--full`), `-c/--css <FILE|URL>` (repeatable), `--no-default-style`, `--accent`, `--width`, `--font`, `--font-size`, `--title`, `--lang`, `--toc`, `--toc-title`, `--no-highlight`, `--no-math`, `--no-mermaid`, `--content-only`, `--smart-punctuation`, `--unsafe-html`, `--check`, `--base`, `--config`, `--no-config`, `--init-config`, `--print-config-path`. Run `mhtml --help` for details. Every on/off flag has an opposite (`--toc` / `--no-toc`) so a single run can override the config file. `mhtml config [KEY] [VALUE]` reads or writes the config file itself.
 
 ### Copy to Outlook
 
@@ -95,6 +95,16 @@ Override with `--config <FILE>` or `$MHTML_CONFIG`. `mhtml --init-config` create
 
 ### Set the default theme
 
+One command writes it into the file; a missing file is created first, and the comments stay:
+
+```sh
+mhtml config theme night-market     # write it
+mhtml config theme                  # read the value in effect
+mhtml config                        # list every setting, defaults included
+```
+
+Editing the file by hand works too:
+
 1. Run `mhtml --init-config` to create the config file; it prints where the file is. If you already have one, `mhtml --print-config-path` shows its location.
 2. In that file, change `# theme = "auto"` to the theme you want, without the leading `#`:
 
@@ -103,6 +113,22 @@ Override with `--config <FILE>` or `$MHTML_CONFIG`. `mhtml --init-config` create
    ```
 
 From then on `mhtml a.md` uses that theme. Add `--theme light` for a different one just once, or `--no-config` to skip the config file.
+
+### Change settings from the command line
+
+`mhtml config` reads and writes the same file; `--config <FILE>` or `$MHTML_CONFIG` picks another.
+
+| Command | What it does |
+| --- | --- |
+| `mhtml config` | List every setting: the value in effect, `# default` (built-in) or `# unset` |
+| `mhtml config theme` | Print the value in effect for one setting; exit 1 when it has none |
+| `mhtml config theme airmail` | Write a setting |
+| `mhtml config css a.css b.css` | List settings take one or more values |
+| `mhtml config --unset theme` | Remove the setting, back to the built-in default |
+
+- Writing keeps the comments: the commented `# theme = "auto"` of the template becomes `theme = "airmail"` in place, and the rest of the file stays as it was. A setting the file does not mention is added at the end.
+- Everything is checked before writing: a misspelled key, a theme that does not exist or an invalid CSS value is an error, and the file is left alone.
+- List settings are listed as a TOML array, e.g. `css = ["a.css", "b.css"]`.
 
 ### All settings
 

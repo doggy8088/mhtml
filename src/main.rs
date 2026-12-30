@@ -12,11 +12,16 @@ use anyhow::{Context, Result, bail};
 use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser};
 
-use mhtml::cli::Cli;
-use mhtml::{Options, config, preview, to_html};
+use mhtml::cli::{Cli, Command};
+use mhtml::{Options, config, config_cmd, preview, to_html};
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+
+    if let Some(Command::Config { key, value, unset }) = &cli.command {
+        config_cmd::run(&cli, *key, value, *unset)?;
+        return Ok(());
+    }
 
     if cli.print_config_path {
         match config::default_path() {

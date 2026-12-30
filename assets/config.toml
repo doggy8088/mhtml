@@ -3,6 +3,7 @@
 # Every option is optional. Command-line flags always override this file,
 # so you can keep your everyday look here and tweak a single run with flags.
 # Run `mhtml --print-config-path` to see where this file lives.
+# `mhtml config` reads and writes it from the command line (e.g. `mhtml config theme airmail`).
 
 # Theme: "auto" (follow the system), "light", "dark", "airmail", "majolica",
 # "night-market", the name of a custom theme in the themes folder next to the

@@ -34,6 +34,11 @@ EXAMPLES
     $ mhtml --init-config                               # create a commented template
     $ mhtml a.md a.html --no-config                     # ignore it for this run
     $ mhtml a.md a.html --config ./team.toml            # use a specific file
+    $ mhtml config                                      # every setting, with its default
+    $ mhtml config theme                                # one value, alone
+    $ mhtml config theme airmail                        # write it; comments in the file stay
+    $ mhtml config css a.css b.css                      # a list takes one or more values
+    $ mhtml config --unset theme                        # back to the built-in default
 
 STYLING HOOKS (put these in a --css file or in `custom_css`)
   The built-in style is driven by CSS custom properties; overriding a few is usually enough:
@@ -155,6 +160,16 @@ CONFIG FILE
   --unsafe-html / --no-unsafe-html, --default-style / --no-default-style) so a flag can
   override the config in either direction.
   Unknown keys or bad values are rejected with an error that lists the valid keys.
+
+  `mhtml config` reads and writes the file from the command line:
+    mhtml config                        every setting a conversion would use, with its default
+    mhtml config theme                  the value alone (exit 1 when nothing is set)
+    mhtml config theme airmail          write it, keeping the comments of the file
+    mhtml config css a.css b.css        a list takes one or more values
+    mhtml config --unset theme          remove it, back to the built-in default
+  A setting the file does not mention is added at the end; a missing file starts as the
+  template. Nothing is written when mhtml would refuse the value: an unknown theme, a bad CSS
+  value, a setting that does not exist.
 
 SECURITY
   Raw HTML in Markdown is sanitized by default: <script>, event handlers (onerror=...),

@@ -57,6 +57,8 @@ pub mod cli;
 #[cfg(feature = "cli")]
 pub mod config;
 #[cfg(feature = "cli")]
+pub mod config_cmd;
+#[cfg(feature = "cli")]
 pub mod preview;
 
 pub use document::{Document, Options, to_html};

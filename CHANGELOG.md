@@ -10,10 +10,17 @@
 
 - 官方網站 [mhtml.gh.miniasp.com](https://mhtml.gh.miniasp.com/)：可在瀏覽器裡直接試用，內容不會上傳。
 - Rust 函式庫可編譯到 `wasm32-unknown-unknown`（`default-features = false`）。原生平台的相依套件與輸出不變。
+- 新增 `mhtml config` 子命令，不必手動編輯設定檔：
+  - `mhtml config` 列出全部設定，含目前生效的值、`# default`（內建預設）與 `# unset`（未設定）。
+  - `mhtml config <鍵>` 印出單一設定目前生效的值；`mhtml config <鍵> <值>` 寫入；`mhtml config --unset <鍵>` 移除，回到內建預設。
+  - 寫入保留設定檔原有的註解：範本中被註解掉的 `# theme = "auto"` 會就地變成 `theme = "airmail"`；檔案不存在時以範本建立。
+  - 寫入前先驗證鍵名、主題與 CSS 值，`theme` 指向不存在的主題會直接報錯，設定檔維持原樣。寫入採暫存檔加更名，途中斷不會留下半份檔案。
+- `--config` 與 `--no-config` 改為全域旗標，寫在子命令前後皆可（`mhtml config theme airmail --config team.toml`）。
 - 給 AI agent 的 skill：[`skills/mhtml/SKILL.md`](https://github.com/doggy8088/mhtml/blob/main/skills/mhtml/SKILL.md)，說明何時該用 mhtml，用法則以 `mhtml --help` 為準。安裝：`npx skills add doggy8088/mhtml --skill mhtml`。
 
 ### 變更
 
+- 位置參數若剛好是 `config`（例如要轉換一個名為 `config` 的檔案），現在會被當成子命令；改寫成 `mhtml ./config out.html` 即可。
 - `--help` 新增 LIMITS 一節，寫明不會有警告的限制：本機圖片不內嵌、一次只轉一個檔案、`.md` 連結不改寫、公式和圖表寫錯時結束碼仍是 0，以及含圖表的頁面約 2 MB。
 - `--help` 補充專案共用設定的做法，以及 `--check` 失敗時仍會寫出檔案。
 - 輸出檔是 Markdown 檔名（`.md`、`.markdown`、`.mdown`、`.mkd`、`.mkdn`、`.mdx`）時會拒絕執行，結束碼為 1。以前 `mhtml a.md b.md`，或剛好符合兩個檔案的 `mhtml *.md`，會把第二個 Markdown 檔覆寫成 HTML。

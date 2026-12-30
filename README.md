@@ -24,7 +24,7 @@ mhtml README.md out.html --theme dark --css my.css
 - **裝飾主題**：航空信 `airmail`、花磚 `majolica`、夜市 `night-market`，插圖都內嵌在頁面裡。詳見下方〈裝飾主題〉。
 - **容易客製化樣式**：用 CSS 變數、快捷旗標、自訂 `.css` 檔或設定檔調整外觀。
 - **自訂主題**：一個資料夾放一份 `style.css` 就是一個主題，想改 HTML 時再放同名範本覆寫。詳見下方〈自訂主題〉。
-- **設定檔**：把常用偏好寫在 OS 標準設定資料夾，命令列旗標可隨時覆寫。
+- **設定檔**：把常用偏好寫在 OS 標準設定資料夾，命令列旗標可隨時覆寫；`mhtml config` 可直接讀寫單一設定（例如 `mhtml config theme airmail`）。
 - **常見語法幾乎都支援**：CommonMark、GFM（表格、任務清單、刪除線、腳註、Alerts）、定義清單、front matter、程式碼語法上色、LaTeX 數學公式（MathML，離線，容許 `$ L $` 這種寬鬆寫法）、Mermaid 流程圖／時序圖等（內嵌 Ondine 渲染器，離線可用）、目錄。
 - **CJK 友好強調與檢查**：`**標籤：**內容`、`這是**「引號」**文字` 這類寫法會正確變成粗體（嚴格 CommonMark／GitHub 會把 `**` 原樣顯示）；未配對的強調記號一律會在 stderr 印出含行號的警告，加上 `--check` 可回傳非 0 結束碼，方便在 CI 把關。
 - **預設安全**：輸出會經過 sanitize，移除 `<script>`、`onerror`、`javascript:` 等（圖片的 `data:image/...` 內嵌圖會保留）；需要時可用 `--unsafe-html` 關閉。
@@ -124,6 +124,16 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
 
 ### 設定預設主題
 
+一行指令就會寫進設定檔；檔案不存在時自動建立，原本的註解也會保留：
+
+```sh
+mhtml config theme night-market     # 寫入
+mhtml config theme                  # 讀出目前生效的值
+mhtml config                        # 列出全部設定與預設值
+```
+
+想自己編輯設定檔也可以：
+
 1. 執行 `mhtml --init-config` 建立設定檔，指令會印出它的位置。已經有設定檔時，用 `mhtml --print-config-path` 查位置。
 2. 在設定檔裡把 `# theme = "auto"` 改成想要的主題，記得拿掉開頭的 `#`：
 
@@ -132,6 +142,22 @@ mhtml [OPTIONS] <INPUT> [OUTPUT]
    ```
 
 之後執行 `mhtml a.md` 就會套用這款主題。單次想換別款時加上 `--theme light`，想完全略過設定檔則用 `--no-config`。
+
+### 用命令列改設定
+
+`mhtml config` 讀寫的就是上面那份設定檔；`--config <FILE>` 或 `MHTML_CONFIG` 可以指定別份。
+
+| 指令 | 作用 |
+| --- | --- |
+| `mhtml config` | 列出全部設定：目前生效的值、`# default`（內建預設）與 `# unset`（未設定） |
+| `mhtml config theme` | 印出單一設定目前生效的值；沒有值時結束碼為 1 |
+| `mhtml config theme airmail` | 寫入設定 |
+| `mhtml config css a.css b.css` | 清單類的設定可以給多個值 |
+| `mhtml config --unset theme` | 移除設定，回到內建預設 |
+
+- 寫入會保留設定檔的註解：範本裡被註解掉的 `# theme = "auto"` 會就地變成 `theme = "airmail"`，其餘說明與設定不動；檔案裡沒提到的鍵加在最後。
+- 寫入前先驗證：鍵名打錯、主題不存在、CSS 值不合法都會直接報錯，設定檔維持原樣。
+- 清單類的設定在列出時以 TOML 陣列表示，例如 `css = ["a.css", "b.css"]`。
 
 ### 所有設定
 

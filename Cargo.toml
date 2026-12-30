@@ -34,6 +34,7 @@ cli = [
     "dep:open",
     "dep:serde",
     "dep:toml",
+    "dep:toml_edit",
 ]
 
 [dependencies]
@@ -47,6 +48,7 @@ pulldown-cmark = { version = "0.13.4", default-features = false, features = ["ht
 serde = { version = "1.0.229", features = ["derive"], optional = true }
 syntect = { version = "5.3.0", default-features = false, features = ["default-fancy", "html"] }
 toml = { version = "1.1.8", optional = true }
+toml_edit = { version = "0.25", optional = true }
 
 # two-face's default regex engine is C code (Oniguruma), which does not compile
 # for WebAssembly, so the build behind the website uses the pure Rust one.
