@@ -1418,6 +1418,9 @@ fn config_reports_what_the_converter_would_refuse() {
     assert_eq!(fs::read_to_string(&cfg).unwrap(), before);
 }
 
+// The Windows config folder comes from the Known Folder API, not $APPDATA, so
+// this would write to the real config file of whoever runs the tests.
+#[cfg(unix)]
 #[test]
 fn config_uses_the_default_location_and_creates_it() {
     let dir = Scratch::new("config-cmd-home");
