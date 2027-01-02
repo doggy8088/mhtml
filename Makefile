@@ -179,11 +179,12 @@ npm-pack: ## Dry-run the npm package contents
 	cp LICENSE README.md npm/
 	cd npm && $(NPM) pack --dry-run; status=$$?; rm -f LICENSE README.md; exit $$status
 
-bump: ## Bump the version in Cargo.toml, npm/package.json and both Cargo.lock files: make bump LEVEL=patch|minor|major
+bump: ## Bump the version in Cargo.toml, npm/package.json and all Cargo.lock files: make bump LEVEL=patch|minor|major
 	@test -n "$(LEVEL)" || { echo "usage: make bump LEVEL=patch|minor|major"; exit 1; }
 	node scripts/bump-version.js $(LEVEL)
 	$(CARGO) check --quiet
 	cd site/wasm && $(CARGO) update --quiet mhtml
+	cd quicklook/ffi && $(CARGO) update --quiet mhtml
 	@$(MAKE) --no-print-directory version-check
 
 version: ## Show the Cargo and npm versions
