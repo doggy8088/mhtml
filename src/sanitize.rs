@@ -90,6 +90,7 @@ fn clean_with_mode(html: &str, content_only: bool, base: Option<&Url>) -> String
 
     // Task list checkboxes and a few structural tags the defaults leave out.
     builder.add_tags(["section"]);
+    builder.url_relative(UrlRelative::Custom(Box::new(WebHosts)));
     if content_only {
         if let Some(base) = base {
             // A document-wide <base> would also redirect heading and footnote links.
@@ -204,6 +205,31 @@ fn start_tags(html: &str) -> Vec<(String, Vec<String>)> {
     tags
 }
 
+/// `//host/a.png` takes the scheme of the page. In a page opened from disk that
+/// is `file:`, which browsers on Windows read as the share `\\host\a.png`: the
+/// image is missing, and connecting hands the user's NTLM hash to that host.
+/// The author meant the web, so say so.
+struct WebHosts;
+
+impl<'a> UrlRelativeEvaluate<'a> for WebHosts {
+    fn evaluate<'url>(&self, url: &'url str) -> Option<Cow<'url, str>> {
+        // Like a browser: leading spaces and controls, and any tab or newline, do
+        // not count; a backslash is a slash; and more than two change nothing.
+        let url_start = url.trim_start_matches(|c| c <= ' ');
+        let mut start = url_start
+            .chars()
+            .filter(|c| !matches!(c, '\t' | '\n' | '\r'));
+        let mut slash = || matches!(start.next(), Some('/' | '\\'));
+        if slash() && slash() {
+            // An address that cannot be parsed is dropped, not left to the browser.
+            let web = Url::parse(&format!("https:{url_start}")).ok()?;
+            Some(Cow::Owned(web.into()))
+        } else {
+            Some(Cow::Borrowed(url))
+        }
+    }
+}
+
 struct ContentBase<'a>(&'a Url);
 
 impl<'a> UrlRelativeEvaluate<'a> for ContentBase<'a> {
@@ -211,7 +237,11 @@ impl<'a> UrlRelativeEvaluate<'a> for ContentBase<'a> {
         if url.trim_start().starts_with('#') {
             Some(Cow::Borrowed(url))
         } else {
-            self.0.join(url).ok().map(|url| Cow::Owned(url.into()))
+            let url = match self.0.scheme() {
+                "file" => WebHosts.evaluate(url)?,
+                _ => Cow::Borrowed(url),
+            };
+            self.0.join(&url).ok().map(|url| Cow::Owned(url.into()))
         }
     }
 }
@@ -245,6 +275,47 @@ fn safe_text_align(value: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn urls_without_a_scheme_never_reach_a_windows_share() {
+        let html = |url: &str| format!("<img src=\"{url}\">");
+        let base = Url::parse("file:///C:/docs/").unwrap();
+        for url in [
+            "//host/share/a.png?v=1",
+            r"\\host\share\a.png?v=1",
+            r"/\host/share/a.png?v=1",
+            "////host/share/a.png?v=1",
+            r"\\\\host\share\a.png?v=1",
+            r"///\host/share/a.png?v=1",
+            " /\t/host/share/a.png?v=1",
+            "\u{1}/\n//host/share/a.png?v=1",
+        ] {
+            let web = "src=\"https://host/share/a.png?v=1\"";
+            for out in [clean(&html(url)), clean_content(&html(url), Some(&base))] {
+                assert!(out.contains(web), "{url:?}: {out}");
+            }
+        }
+        for url in [
+            "//?/UNC/host/a.png",
+            r"\\?\UNC\host\a.png",
+            "//ho st/a.png",
+            "//",
+        ] {
+            for out in [clean(&html(url)), clean_content(&html(url), Some(&base))] {
+                assert!(!out.contains("src"), "{url:?}: {out}");
+            }
+        }
+        for url in ["a b.png", "../a%20b.png", "/a.png", "#id", "?q"] {
+            let html = format!("<a href=\"{url}\">x</a>");
+            let kept = format!("href=\"{url}\"");
+            assert!(clean(&html).contains(&kept), "{}", clean(&html));
+        }
+
+        // A document on a share keeps its own relative images.
+        let share = Url::parse("file://server/docs/").unwrap();
+        let out = clean_content("<img src=\"a.png\">", Some(&share));
+        assert!(out.contains("src=\"file://server/docs/a.png\""), "{out}");
+    }
 
     #[test]
     fn first_dropped_finds_tags_and_attributes() {
