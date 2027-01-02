@@ -58,7 +58,7 @@ cargo install --git https://github.com/doggy8088/mhtml   # 需要 Rust 1.88+
 
 ### macOS 通用安裝程式與 Quick Look 預覽（選用）
 
-在 macOS 13+（Apple Silicon / Intel）推薦直接下載已公證的通用安裝包 `mhtml-macos-universal.pkg`（不需系統管理員密碼），一次完成以下安裝：
+在 macOS 13+（Apple Silicon / Intel）推薦直接下載已公證的通用安裝包 [`mhtml-macos-universal.pkg`](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-macos-universal.pkg)（[SHA-256](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-macos-universal.pkg.sha256)，不需系統管理員密碼），一次完成以下安裝：
 
 - `mhtml` CLI → `~/.local/bin/mhtml`（若 `~/.zprofile` 與 `~/.zshrc` 均未包含 `.local/bin`，會自動補上 `PATH` 設定）
 - `mhtml Quick Look.app`（含 Finder 預覽擴充功能）→ `~/Applications/mhtml Quick Look.app`（自動註冊、啟用並同步內建主題）

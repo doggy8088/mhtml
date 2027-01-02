@@ -55,7 +55,7 @@ cargo install --git https://github.com/doggy8088/mhtml
 
 ### macOS Universal installer & Quick Look preview (optional)
 
-On macOS 13+ (Apple Silicon / Intel), download the notarized Universal installer `mhtml-macos-universal.pkg` (no admin password required) to install both components at once:
+On macOS 13+ (Apple Silicon / Intel), download the notarized Universal installer [`mhtml-macos-universal.pkg`](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-macos-universal.pkg) ([SHA-256](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-macos-universal.pkg.sha256), no admin password required) to install both components at once:
 
 - `mhtml` CLI → `~/.local/bin/mhtml` (adds `~/.local/bin` to `~/.zprofile` only when missing from both `~/.zprofile` and `~/.zshrc`)
 - `mhtml Quick Look.app` (host app + Finder preview extension) → `~/Applications/mhtml Quick Look.app` (automatically registered, enabled, and theme-synced)

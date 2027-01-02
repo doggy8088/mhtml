@@ -167,9 +167,13 @@ test('scripts, styles and the converter share one address key, so versions never
 });
 
 test('quicklook pages are bilingual, share the layout, and reference real PNG screenshots', () => {
+  const pkgUrl = 'https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-macos-universal.pkg';
+  const pkgSha256Url = `${pkgUrl}.sha256`;
   const home = read('index.html');
   assert.ok(attributes(home, 'href').includes('/quicklook/'));
   assert.ok(attributes(read('en/index.html'), 'href').includes('/en/quicklook/'));
+  assert.ok(attributes(home, 'href').includes(pkgUrl));
+  assert.ok(attributes(read('en/index.html'), 'href').includes(pkgUrl));
   const scripts = (html) => html.match(/<script\b[^>]*>.*?<\/script>/gs);
   const headerScripts = scripts(home).filter((tag) => !tag.includes('type='));
 
@@ -184,6 +188,8 @@ test('quicklook pages are bilingual, share the layout, and reference real PNG sc
     assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${path}">`));
     assert.ok(html.includes(`href="${path}" aria-current="page"`));
     assert.ok(attributes(html, 'href').includes(other));
+    assert.ok(attributes(html, 'href').includes(pkgUrl));
+    assert.ok(attributes(html, 'href').includes(pkgSha256Url));
     assert.ok(read('sitemap.xml').includes(`<loc>${ORIGIN}${path}</loc>`));
     assert.equal(html.match(/<h1\b/g).length, 1);
     for (const name of Object.keys(QUICKLOOK_IMAGES)) {

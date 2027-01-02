@@ -6,7 +6,8 @@
         <p class="lead">{{qlLead}}</p>
         <div class="command"><code>mhtml install-quicklook</code></div>
         <p class="hero-links">
-          <a class="button" href="#install-ql">{{qlCtaInstall}}</a>
+          <a class="button" href="{{pkgDownloadUrl}}">{{qlCtaDownload}}</a>
+          <a href="#install-ql">{{qlCtaInstall}}</a>
           <a href="{{homePath}}#try">{{qlCtaTry}}</a>
         </p>
         <p class="browsers">{{qlSupport}}</p>
@@ -26,6 +27,11 @@
         <p class="intro">{{qlInstallLead}}</p>
         <p class="step">{{qlInstallPkgTitle}}</p>
         <p>{{qlInstallPkgText}}</p>
+        <p class="pkg-download">
+          <a class="button" href="{{pkgDownloadUrl}}">{{qlDownloadPkg}}</a>
+          <a href="{{pkgSha256Url}}">SHA-256</a>
+          <a href="https://github.com/doggy8088/mhtml/releases/latest">{{qlAllReleases}}</a>
+        </p>
         <p class="step">{{qlInstallCliTitle}}</p>
         <dl class="usage">
           <div>

@@ -199,6 +199,9 @@ writePage('privacy', 'extension-nav', {
   headingId, toc, summary, body,
 });
 
+const PKG_DOWNLOAD_URL = 'https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-macos-universal.pkg';
+const PKG_SHA256_URL = `${PKG_DOWNLOAD_URL}.sha256`;
+
 const qlAlternates = Object.values(locales).map(({ lang, qlPath }) => [lang, qlPath]);
 const qlAlternateLinks = [...qlAlternates, ['x-default', '/quicklook/']].map(([lang, path]) =>
   `<link rel="alternate" hreflang="${lang}" href="${ORIGIN}${path}">`).join('\n');
@@ -219,6 +222,8 @@ for (const text of Object.values(locales)) {
     qlPreviewHeight: qlPreviewSize.height,
     qlAppWidth: qlAppSize.width,
     qlAppHeight: qlAppSize.height,
+    pkgDownloadUrl: PKG_DOWNLOAD_URL,
+    pkgSha256Url: PKG_SHA256_URL,
   });
 }
 
