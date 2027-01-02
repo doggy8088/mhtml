@@ -92,7 +92,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-          targets: aarch64-apple-darwin
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: quicklook/ffi
@@ -102,6 +102,8 @@ jobs:
         run: cargo clippy --manifest-path quicklook/ffi/Cargo.toml --all-targets -- -D warnings
       - name: Test FFI crate
         run: cargo test --manifest-path quicklook/ffi/Cargo.toml
+      - name: Test macOS pkg scripts
+        run: ./quicklook/scripts/test-pkg-scripts.sh
       - name: Build Quick Look app (ad-hoc signed)
         run: ./quicklook/scripts/build.sh --arch arm64 --signing adhoc
       - name: Verify Bundle IDs and version
@@ -113,3 +115,5 @@ jobs:
           [ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$version" ]
           [ "$(plutil -extract CFBundleIdentifier raw -o - "$appex/Contents/Info.plist")" = "com.doggy8088.mhtml.quicklook.preview" ]
           [ "$(plutil -extract CFBundleShortVersionString raw -o - "$appex/Contents/Info.plist")" = "$version" ]
+      - name: Build Universal macOS installer pkg (unsigned)
+        run: ./quicklook/scripts/package-pkg.sh --unsigned --out-dir quicklook/dist-ci

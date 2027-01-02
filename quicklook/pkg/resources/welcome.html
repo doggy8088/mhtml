@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: transparent;
+    --fg: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #0b6e4f;
+    --border: rgba(0, 0, 0, 0.12);
+    --card: rgba(0, 0, 0, 0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #f5f5f7;
+      --muted: #a1a1a6;
+      --accent: #4ec99e;
+      --border: rgba(255, 255, 255, 0.14);
+      --card: rgba(255, 255, 255, 0.06);
+    }
+  }
+  body {
+    margin: 0;
+    padding: 8px 4px;
+    font-family: "PingFang TC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--fg);
+    background: var(--bg);
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  p {
+    margin: 0 0 10px;
+  }
+  .box {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+  }
+  ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+  li {
+    margin: 4px 0;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+  .en {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .en strong {
+    color: var(--fg);
+  }
+</style>
+</head>
+<body>
+  <h1>歡迎安裝 mhtml（macOS 通用版）</h1>
+  <p>此安裝程式會將以下元件安裝到您的個人家目錄，不需要系統管理員密碼，同時支援 Apple Silicon（arm64）與 Intel（x86_64）：</p>
+  <div class="box">
+    <ul>
+      <li><strong>mhtml CLI</strong>：<code>~/.local/bin/mhtml</code></li>
+      <li><strong>mhtml Quick Look</strong>：<code>~/Applications/mhtml Quick Look.app</code>（含 Finder 預覽擴充功能）</li>
+    </ul>
+  </div>
+  <p>安裝完成後會自動註冊並啟用 Quick Look 擴充功能，並同步現有的內建佈景主題設定。若 <code>~/.zprofile</code> 與 <code>~/.zshrc</code> 尚未包含 <code>~/.local/bin</code>，安裝程式會在 <code>~/.zprofile</code> 補上 <code>PATH</code> 設定。</p>
+  <div class="en">
+    <p><strong>Welcome to mhtml for macOS (Universal)</strong></p>
+    <p>This package installs both <code>~/.local/bin/mhtml</code> and <code>~/Applications/mhtml Quick Look.app</code> into your home folder without requiring an administrator password. It supports both Apple Silicon (arm64) and Intel (x86_64), automatically registers and enables the Quick Look extension, and syncs your built-in theme.</p>
+  </div>
+</body>
+</html>

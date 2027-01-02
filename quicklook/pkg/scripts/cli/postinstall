@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DEST="${2:-}"
+USER_HOME=""
+
+case "$DEST" in
+  */.local/bin)
+    USER_HOME="${DEST%/.local/bin}"
+    ;;
+  */.local/bin/)
+    USER_HOME="${DEST%/.local/bin/}"
+    ;;
+esac
+
+if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
+  if [ -n "${HOME:-}" ] && [ -d "$HOME" ]; then
+    USER_HOME="$HOME"
+  elif [ -n "${USER:-}" ]; then
+    USER_HOME="$(eval echo "~$USER" 2>/dev/null || true)"
+  fi
+fi
+
+if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
+  echo "mhtml cli postinstall: could not determine user home directory" >&2
+  exit 0
+fi
+
+BIN_PATH="$USER_HOME/.local/bin/mhtml"
+if [ -f "$BIN_PATH" ]; then
+  chmod 755 "$BIN_PATH" || true
+fi
+
+ZPROFILE="$USER_HOME/.zprofile"
+ZSHRC="$USER_HOME/.zshrc"
+
+contains_local_bin() {
+  local file="$1"
+  [ -f "$file" ] && grep -Fq '.local/bin' "$file"
+}
+
+if ! contains_local_bin "$ZPROFILE" && ! contains_local_bin "$ZSHRC"; then
+  if {
+    if [ -f "$ZPROFILE" ] && [ -s "$ZPROFILE" ]; then
+      printf '\n'
+    fi
+    printf '# Added by mhtml installer\n'
+    printf 'export PATH="$HOME/.local/bin:$PATH"\n'
+  } >> "$ZPROFILE" 2>/dev/null; then
+    echo "mhtml cli postinstall: added ~/.local/bin to ~/.zprofile" >&2
+  else
+    echo "mhtml cli postinstall: could not update $ZPROFILE (skipping)" >&2
+  fi
+fi
+
+exit 0

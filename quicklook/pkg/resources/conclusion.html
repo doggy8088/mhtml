@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: transparent;
+    --fg: #1d1d1f;
+    --muted: #6e6e73;
+    --border: rgba(0, 0, 0, 0.12);
+    --card: rgba(0, 0, 0, 0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #f5f5f7;
+      --muted: #a1a1a6;
+      --border: rgba(255, 255, 255, 0.14);
+      --card: rgba(255, 255, 255, 0.06);
+    }
+  }
+  body {
+    margin: 0;
+    padding: 8px 4px;
+    font-family: "PingFang TC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--fg);
+    background: var(--bg);
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  p {
+    margin: 0 0 10px;
+  }
+  pre {
+    margin: 8px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .en {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .en strong {
+    color: var(--fg);
+  }
+</style>
+</head>
+<body>
+  <h1>安裝完成</h1>
+  <p>在 Finder 選取任何 <code>.md</code> 檔案並按下空白鍵，即可使用 mhtml Quick Look 預覽。若剛開啟終端機，請重新開啟分頁讓 <code>PATH</code> 生效，接著可執行以下指令驗證：</p>
+  <pre>mhtml --version
+mhtml quicklook-status</pre>
+  <p>如欲解除安裝 Quick Look，請執行 <code>mhtml uninstall-quicklook</code>；如欲移除 CLI，請刪除 <code>~/.local/bin/mhtml</code>。</p>
+  <div class="en">
+    <p><strong>Installation complete</strong></p>
+    <p>Select any <code>.md</code> file in Finder and press Space to preview it. Open a new terminal window if needed so <code>~/.local/bin</code> is on your <code>PATH</code>, then run <code>mhtml --version</code> and <code>mhtml quicklook-status</code> to verify.</p>
+  </div>
+</body>
+</html>

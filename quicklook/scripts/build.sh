@@ -41,8 +41,12 @@ case "$ARCH" in
     ARCH="x64"
     XCODE_ARCH="x86_64"
     ;;
+  universal)
+    ARCH="universal"
+    XCODE_ARCH="arm64 x86_64"
+    ;;
   *)
-    echo "Unsupported architecture: $ARCH (expected arm64 or x64)" >&2
+    echo "Unsupported architecture: $ARCH (expected arm64, x64, or universal)" >&2
     exit 1
     ;;
 esac
@@ -171,6 +175,15 @@ esac
 if ! codesign -d --entitlements :- "$APPEX_PATH" 2>/dev/null | grep -q "com.apple.security.app-sandbox"; then
   echo "Error: $APPEX_PATH is missing com.apple.security.app-sandbox entitlement" >&2
   exit 1
+fi
+
+if [ "$ARCH" = "universal" ]; then
+  for bin in "$APP_PATH/Contents/MacOS/mhtml Quick Look" "$APPEX_PATH/Contents/MacOS/mhtml Quick Look Preview"; do
+    lipo_info="$(lipo -info "$bin")"
+    echo "$lipo_info" >&2
+    echo "$lipo_info" | grep -q "arm64" || { echo "Missing arm64 slice in $bin" >&2; exit 1; }
+    echo "$lipo_info" | grep -q "x86_64" || { echo "Missing x86_64 slice in $bin" >&2; exit 1; }
+  done
 fi
 
 codesign --verify --deep --strict --verbose=2 "$APP_PATH" >&2

@@ -53,9 +53,14 @@ Or grab a binary from [Releases](https://github.com/doggy8088/mhtml/releases), o
 cargo install --git https://github.com/doggy8088/mhtml
 ```
 
-### macOS Quick Look preview (optional)
+### macOS Universal installer & Quick Look preview (optional)
 
-On macOS 13+ (Apple Silicon / Intel), install the native Quick Look extension to preview Markdown files directly in Finder with Space — without opening a browser or changing your double-click default editor. See the [Quick Look page](https://mhtml.gh.miniasp.com/en/quicklook/) for details.
+On macOS 13+ (Apple Silicon / Intel), download the notarized Universal installer `mhtml-macos-universal.pkg` (no admin password required) to install both components at once:
+
+- `mhtml` CLI → `~/.local/bin/mhtml` (adds `~/.local/bin` to `~/.zprofile` only when missing from both `~/.zprofile` and `~/.zshrc`)
+- `mhtml Quick Look.app` (host app + Finder preview extension) → `~/Applications/mhtml Quick Look.app` (automatically registered, enabled, and theme-synced)
+
+Alternatively, install the CLI first and add the Quick Look extension separately to preview Markdown files directly in Finder with Space — without opening a browser or changing your double-click default editor. See the [Quick Look page](https://mhtml.gh.miniasp.com/en/quicklook/) for details.
 
 ```sh
 mhtml install-quicklook    # download notarized bundle, verify signature & SHA-256, register, sync theme
@@ -300,6 +305,7 @@ make quicklook-install   # build, dev-sign, install, and register locally
 make quicklook-status    # show local Quick Look install and enablement status
 make quicklook-uninstall # unregister and remove the local Quick Look app
 make quicklook-package   # Developer ID sign, Apple notarize, and package ZIP for QUICKLOOK_ARCH
+make macos-pkg           # build, sign, and notarize the Universal macOS .pkg (CLI + Quick Look)
 ```
 
 ### Website

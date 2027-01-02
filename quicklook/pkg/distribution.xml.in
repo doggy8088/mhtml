@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>mhtml {{VERSION}}</title>
+    <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+    <options customize="allow" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+    <allowed-os-versions>
+        <os-version min="13.0"/>
+    </allowed-os-versions>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="com.doggy8088.mhtml.pkg.cli"/>
+        <line choice="com.doggy8088.mhtml.pkg.quicklook"/>
+    </choices-outline>
+    <choice id="com.doggy8088.mhtml.pkg.cli"
+            visible="true"
+            selected="true"
+            title="mhtml CLI"
+            description="Installs the Universal mhtml command-line tool to ~/.local/bin/mhtml (no admin password required).">
+        <pkg-ref id="com.doggy8088.mhtml.pkg.cli"/>
+    </choice>
+    <choice id="com.doggy8088.mhtml.pkg.quicklook"
+            visible="true"
+            selected="true"
+            title="mhtml Quick Look"
+            description="Installs the Universal mhtml Quick Look host app and preview extension to ~/Applications/mhtml Quick Look.app and registers it automatically.">
+        <pkg-ref id="com.doggy8088.mhtml.pkg.quicklook"/>
+    </choice>
+    <pkg-ref id="com.doggy8088.mhtml.pkg.cli" version="{{VERSION}}" auth="none">mhtml-cli.pkg</pkg-ref>
+    <pkg-ref id="com.doggy8088.mhtml.pkg.quicklook" version="{{VERSION}}" auth="none">mhtml-quicklook.pkg</pkg-ref>
+</installer-gui-script>

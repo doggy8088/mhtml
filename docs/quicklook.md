@@ -7,12 +7,26 @@
 一般使用者不需要下載原始碼、安裝 Rust 或 Xcode，也不需要執行 Makefile。Quick Look 是 macOS 的選用功能，既有 CLI 維持單一執行檔的發行方式。
 
 官網介紹頁（雙語）：
+
 - 正體中文：`/quicklook/`（原始檔 [site/src/quicklook.html](../site/src/quicklook.html)、[site/locales/zh-TW.mjs](../site/locales/zh-TW.mjs)）
 - 英文：`/en/quicklook/`（[site/locales/en.mjs](../site/locales/en.mjs)）
 
 * * *
 
 ## 使用者操作
+
+### 方式一：通用 `.pkg` 安裝包（推薦，免 `sudo`）
+
+在 macOS 13+（Apple Silicon 與 Intel 合一）下載並雙擊 `mhtml-macos-universal.pkg`（或執行 `installer -pkg mhtml-macos-universal.pkg -target CurrentUserHomeDirectory`），不需要系統管理員密碼即可一次安裝：
+
+| 元件 | 安裝位置 | 安裝後處理 |
+|---|---|---|
+| `mhtml` CLI（Universal） | `~/.local/bin/mhtml` | 若 `~/.zprofile` 與 `~/.zshrc` 均未包含 `.local/bin`，才在 `~/.zprofile` 補上 `PATH` 設定。 |
+| `mhtml Quick Look.app`（Universal，含 `.appex`） | `~/Applications/mhtml Quick Look.app` | 自動同步內建主題至容器 `settings.json`，註冊並啟用 Quick Look 擴充功能。 |
+
+`distribution.xml` 提供兩個預設勾選的可選元件（`mhtml CLI` 與 `mhtml Quick Look`），可依需求取消其中一項。
+
+### 方式二：透過 CLI 分開安裝
 
 以 npm 安裝為例，首次安裝時執行以下命令。
 
@@ -94,24 +108,31 @@ mhtml install-quicklook
 | `make quicklook-uninstall` | 解除註冊並移除本機安裝。 |
 | `make quicklook-status` | 查詢安裝、版本、主題及啟用狀態。 |
 | `make quicklook-package` | 建置、Developer ID 簽署、Apple 公證、staple 並封裝指定架構 ZIP 與 `.sha256`。 |
+| `make macos-pkg` | 建置 `arm64` + `x86_64` Universal CLI 與 Quick Look App、簽署（`Developer ID Application` + `Developer ID Installer`）、Apple 公證、staple 並封裝 `quicklook/dist/mhtml-macos-universal.pkg` 與 `.sha256`。 |
 
 GitHub Actions：
-- [.github/workflows/ci.yml](../.github/workflows/ci.yml)：新增 `quicklook` 工作（`macos-latest`），驗證 `quicklook/ffi` 的 `fmt`/`clippy`/`test` 與 ad-hoc 建置。
-- [.github/workflows/release.yml](../.github/workflows/release.yml)：新增 `build-quicklook` 雙架構工作，為同一個版本標籤增加以下四項資產；若 7 組 Apple Secrets 缺少任一項，直接讓發行流程失敗（不發布缺少已公證 Quick Look 資產的正式版）。
-- `doggy8088/mhtml` 已完成 7 組 GitHub Actions Secrets 設定：`APPLE_DEVELOPER_ID_P12_BASE64`、`APPLE_DEVELOPER_ID_P12_PASSWORD`、`APPLE_DEVELOPER_ID_IDENTITY`、`APPLE_TEAM_ID`、`APPLE_NOTARY_KEY_P8_BASE64`、`APPLE_NOTARY_KEY_ID`、`APPLE_NOTARY_ISSUER_ID`。
+
+- [.github/workflows/ci.yml](../.github/workflows/ci.yml)：`quicklook` 工作（`macos-latest`）驗證 `quicklook/ffi` 的 `fmt`/`clippy`/`test`、`./quicklook/scripts/test-pkg-scripts.sh`、ad-hoc 建置，以及 `./quicklook/scripts/package-pkg.sh --unsigned` 通用 `.pkg` 建置。
+- [.github/workflows/release.yml](../.github/workflows/release.yml)：除了 `build-quicklook` 雙架構 ZIP 工作外，新增 `build-macos-pkg` 工作建置 `mhtml-macos-universal.pkg` 與 `.sha256`；若 10 組 Apple Secrets 缺少任一項，直接讓發行流程失敗。
+- `doggy8088/mhtml` 已完成 10 組 GitHub Actions Secrets 設定：
+  - App 簽署與公證（7 組）：`APPLE_DEVELOPER_ID_P12_BASE64`、`APPLE_DEVELOPER_ID_P12_PASSWORD`、`APPLE_DEVELOPER_ID_IDENTITY`、`APPLE_TEAM_ID`、`APPLE_NOTARY_KEY_P8_BASE64`、`APPLE_NOTARY_KEY_ID`、`APPLE_NOTARY_ISSUER_ID`。
+  - Installer 簽署（3 組，憑證 `Developer ID Installer: Duotify Inc. (XKF69LC6US)` 到期日 `2027-11-13`）：`APPLE_DEVELOPER_ID_INSTALLER_P12_BASE64`、`APPLE_DEVELOPER_ID_INSTALLER_P12_PASSWORD`、`APPLE_DEVELOPER_ID_INSTALLER_IDENTITY`。
 
 ```text
 mhtml-quicklook-darwin-arm64.zip
 mhtml-quicklook-darwin-arm64.zip.sha256
 mhtml-quicklook-darwin-x64.zip
 mhtml-quicklook-darwin-x64.zip.sha256
+mhtml-macos-universal.pkg
+mhtml-macos-universal.pkg.sha256
 ```
 
 * * *
 
 ## 驗收清單
 
-- [x] Apple Silicon（`arm64`）與 Intel（`x64`）雙架構皆完成 Developer ID 簽署、Apple 公證（`Accepted`）、staple、`spctl`（`source=Notarized Developer ID`）與 SHA-256 校驗打包。
+- [x] Apple Silicon（`arm64`）與 Intel（`x64`）雙架構 ZIP 以及 Universal `.pkg` 安裝包（`mhtml-macos-universal.pkg`）皆完成 Developer ID 簽署、Apple 公證（`Accepted`）、staple、`spctl`（`source=Notarized Developer ID`）與 SHA-256 校驗打包。
+- [x] 無 `sudo` 以 `installer -verboseR -pkg quicklook/dist/mhtml-macos-universal.pkg -target CurrentUserHomeDirectory` 完成首次乾淨安裝與重複安裝 idempotency 驗證（`~/.local/bin/mhtml` 與 `~/Applications/mhtml Quick Look.app` 皆含 `x86_64 arm64`、`~/.zprofile` SHA-256 未變動、`Registered: yes`、`Enabled: yes`、`qlmanage -p` 顯示 `theme=airmail` 與 `mermaid ready`）。
 - [x] 透過本機 HTTP 伺服器模擬 GitHub Release，僅使用 CLI（不靠 Xcode／`xcrun`）完成下載、SHA-256、Developer ID 簽章驗證、安裝與註冊。
 - [x] Apple Silicon 與 Intel 均對應正確版本及架構的安裝包（單元測試＋雙架構產物驗證）。
 - [x] 全新安裝、同版本重裝（略過下載）、`mhtml config theme` 即時同步與解除安裝後，狀態查詢均符合實際情況。
@@ -130,3 +151,4 @@ mhtml-quicklook-darwin-x64.zip.sha256
 3. **擴充功能自動啟用與容器設定同步**：安裝並執行 `lsregister -f` + `pluginkit -a` + `pluginkit -e use` 後，macOS 26.6.2 直接顯示為 `+`（已註冊並啟用），且沙盒內 `.appex` 可直接讀取 CLI 寫入容器內的 `settings.json`（實測 `airmail` 與 `auto` 切換即時生效）。
 4. **相鄰圖片沙盒存取範圍**：實測 macOS 26.6.2 Quick Look 沙盒僅授與單一 `.md` 檔案的讀取權限，不允許讀取同資料夾的相鄰圖片（`local.png` 顯示破圖圖示）；此為 macOS 沙盒預期行為。
 5. **XcodeGen 陷阱**：`project.yml` 的 `info` 與 `entitlements` 必須完整寫入 `properties`，否則 `xcodegen generate` 會將既有 `Info.plist` 重置為 `1.0` 且清空 `.entitlements`。已在 `quicklook/scripts/build.sh` 加入簽署前 plist 與簽署後 `app-sandbox` entitlement 防護檢查。
+6. **Universal `.pkg` 與 `PackageKit` 註冊時序**：`mhtml-macos-universal.pkg`（約 17 MB，公證 ID `43c34274-204a-45c2-ad18-6da20695d2fb`）已通過 `pkgutil --check-signature`、`stapler validate` 與 `spctl -a -vvv -t install`。實測 macOS 26.6.2 在 `postinstall` 結束後才執行 `PackageKit: Registered bundle`，會重置 `pluginkit` 對內嵌 `.appex` 的紀錄（執行 `lsregister -f` 亦同）；因此 [quicklook/pkg/scripts/quicklook/postinstall](../quicklook/pkg/scripts/quicklook/postinstall) 在同步註冊後會以 `nohup` 於 2 秒與 5 秒非同步檢查，若 `pluginkit` 未列出延伸功能則自動補註冊與啟用。

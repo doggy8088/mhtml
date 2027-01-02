@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DEST="${2:-}"
+USER_HOME=""
+
+case "$DEST" in
+  */Applications)
+    USER_HOME="${DEST%/Applications}"
+    ;;
+  */Applications/)
+    USER_HOME="${DEST%/Applications/}"
+    ;;
+esac
+
+if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
+  if [ -n "${HOME:-}" ] && [ -d "$HOME" ]; then
+    USER_HOME="$HOME"
+  elif [ -n "${USER:-}" ]; then
+    USER_HOME="$(eval echo "~$USER" 2>/dev/null || true)"
+  fi
+fi
+
+if [ -z "$USER_HOME" ] || [ ! -d "$USER_HOME" ]; then
+  echo "mhtml quicklook postinstall: could not determine user home directory" >&2
+  exit 0
+fi
+
+APP_PATH="$USER_HOME/Applications/mhtml Quick Look.app"
+APPEX_PATH="$APP_PATH/Contents/PlugIns/mhtml Quick Look Preview.appex"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+# Sync built-in theme from mhtml config.toml into the Quick Look container settings.json.
+sync_theme() {
+  local config_file="$USER_HOME/Library/Application Support/mhtml/config.toml"
+  local settings_dir="$USER_HOME/Library/Containers/com.doggy8088.mhtml.quicklook.preview/Data/Library/Application Support/mhtml-quicklook"
+  local settings_file="$settings_dir/settings.json"
+  local theme="auto"
+
+  if [ -f "$config_file" ]; then
+    local raw=""
+    raw="$(sed -nE 's/^[[:space:]]*theme[[:space:]]*=[[:space:]]*"([^"]*)".*/\1/p' "$config_file" | head -n1 || true)"
+    case "$raw" in
+      auto|light|dark|airmail|majolica|night-market)
+        theme="$raw"
+        ;;
+      *)
+        theme="auto"
+        ;;
+    esac
+  fi
+
+  if mkdir -p "$settings_dir" 2>/dev/null; then
+    local tmp_file=""
+    tmp_file="$(mktemp "$settings_dir/settings.json.XXXXXX" 2>/dev/null || true)"
+    if [ -n "$tmp_file" ]; then
+      printf '{\n  "theme": "%s"\n}\n' "$theme" > "$tmp_file"
+      chmod 644 "$tmp_file" 2>/dev/null || true
+      mv -f "$tmp_file" "$settings_file" 2>/dev/null || rm -f "$tmp_file"
+    fi
+  fi
+}
+
+sync_theme || true
+
+register_and_enable() {
+  local app_path="$1"
+  local appex_path="$2"
+  if [ -x "$LSREGISTER" ]; then
+    "$LSREGISTER" -f "$app_path" >/dev/null 2>&1 || true
+  fi
+  if [ -d "$appex_path" ] && command -v pluginkit >/dev/null 2>&1; then
+    for _ in 1 2 3 4 5; do
+      if pluginkit -a "$appex_path" >/dev/null 2>&1; then
+        break
+      fi
+      sleep 0.2
+    done
+    pluginkit -e use -i "com.doggy8088.mhtml.quicklook.preview" >/dev/null 2>&1 || true
+  fi
+  if command -v qlmanage >/dev/null 2>&1; then
+    qlmanage -r >/dev/null 2>&1 || true
+    qlmanage -r cache >/dev/null 2>&1 || true
+  fi
+}
+
+if [ "${MHTML_PKG_SKIP_REGISTER:-0}" != "1" ] && [ -d "$APP_PATH" ]; then
+  register_and_enable "$APP_PATH" "$APPEX_PATH"
+
+  # On macOS 26+, PackageKit calls LaunchServices registration for the host app
+  # AFTER postinstall exits, which drops the embedded .appex from pluginkit.
+  # Re-register briefly after installer finishes if pluginkit no longer sees it.
+  if [ -d "$APPEX_PATH" ] && command -v pluginkit >/dev/null 2>&1; then
+    nohup /bin/bash -c '
+      appex="$1"
+      ext_id="com.doggy8088.mhtml.quicklook.preview"
+      for delay in 2 3; do
+        sleep "$delay"
+        out="$(/usr/bin/pluginkit -m -D -i "$ext_id" 2>/dev/null || true)"
+        if ! printf "%s\n" "$out" | /usr/bin/grep -q "$ext_id"; then
+          /usr/bin/pluginkit -a "$appex" >/dev/null 2>&1 || true
+          /usr/bin/pluginkit -e use -i "$ext_id" >/dev/null 2>&1 || true
+          if command -v qlmanage >/dev/null 2>&1; then
+            qlmanage -r >/dev/null 2>&1 || true
+            qlmanage -r cache >/dev/null 2>&1 || true
+          fi
+        else
+          exit 0
+        fi
+      done
+    ' _ "$APPEX_PATH" </dev/null >/dev/null 2>&1 &
+  fi
+fi
+
+exit 0

@@ -56,9 +56,14 @@ npx mhtml-cli README.md      # 或不安裝直接執行
 cargo install --git https://github.com/doggy8088/mhtml   # 需要 Rust 1.88+
 ```
 
-### macOS Quick Look 預覽（選用）
+### macOS 通用安裝程式與 Quick Look 預覽（選用）
 
-在 macOS 13+（Apple Silicon / Intel）安裝 CLI 後，可安裝原生 Quick Look 擴充功能，在 Finder 選取 Markdown 檔案按空白鍵直接以 mhtml 排版預覽（不開啟瀏覽器，且保留原本的雙擊預設開啟程式）。詳見 [Quick Look 說明頁](https://mhtml.gh.miniasp.com/quicklook/)。
+在 macOS 13+（Apple Silicon / Intel）推薦直接下載已公證的通用安裝包 `mhtml-macos-universal.pkg`（不需系統管理員密碼），一次完成以下安裝：
+
+- `mhtml` CLI → `~/.local/bin/mhtml`（若 `~/.zprofile` 與 `~/.zshrc` 均未包含 `.local/bin`，會自動補上 `PATH` 設定）
+- `mhtml Quick Look.app`（含 Finder 預覽擴充功能）→ `~/Applications/mhtml Quick Look.app`（自動註冊、啟用並同步內建主題）
+
+也可先透過 npm 等方式安裝 CLI，再單獨安裝原生 Quick Look 擴充功能，在 Finder 選取 Markdown 檔案按空白鍵直接以 mhtml 排版預覽（不開啟瀏覽器，且保留原本的雙擊預設開啟程式）。詳見 [Quick Look 說明頁](https://mhtml.gh.miniasp.com/quicklook/)。
 
 ```sh
 mhtml install-quicklook    # 下載已公證安裝包、驗證簽章與 SHA-256、註冊並同步內建主題
@@ -392,6 +397,7 @@ make quicklook-install   # 建置、開發簽署並安裝本機 Quick Look 版�
 make quicklook-status    # 查詢本機 Quick Look 安裝與啟用狀態
 make quicklook-uninstall # 解除註冊並移除本機 Quick Look 版本
 make quicklook-package   # 正式 Developer ID 簽署、Apple 公證並打包指定架構 ZIP
+make macos-pkg           # 建置、簽署並公證通用 macOS .pkg 安裝包（CLI + Quick Look）
 ```
 
 ### 網站

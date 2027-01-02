@@ -11,7 +11,7 @@ SHOTS ?= $(filter-out auto,$(BUILTIN_THEMES))
 
 .PHONY: help build release run preview example themes themes-builtin themes-custom screenshots site site-wasm site-serve site-test site-images test test-rust test-npm fmt fmt-check lint check \
         extensions extension-test extension-browser-test extension-pack extension-safari extension-cws extension-cws-images \
-        quicklook quicklook-install quicklook-uninstall quicklook-status quicklook-package \
+        quicklook quicklook-install quicklook-uninstall quicklook-status quicklook-package macos-pkg \
         install uninstall npm-pack bump version version-check tag clean
 
 CARGO ?= cargo
@@ -143,6 +143,9 @@ quicklook-status: ## Show macOS Quick Look installation, version, theme, and ena
 
 quicklook-package: ## Build, Developer ID sign, notarize, and package Quick Look (QUICKLOOK_ARCH=arm64|x64)
 	./quicklook/scripts/package.sh --arch "$(QUICKLOOK_ARCH)"
+
+macos-pkg: ## Build, sign, notarize, and package the Universal macOS .pkg installer (CLI + Quick Look)
+	./quicklook/scripts/package-pkg.sh
 
 test: test-rust test-npm test-scripts ## Run all tests
 
