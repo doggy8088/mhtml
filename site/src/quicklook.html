@@ -1,0 +1,104 @@
+<main id="main" class="reader">
+  <section class="hero" id="hero" aria-labelledby="ql-title">
+    <div class="wrap contents">
+      <div class="reader-intro">
+        <h1 id="ql-title">{{qlHeadline}}</h1>
+        <p class="lead">{{qlLead}}</p>
+        <div class="command"><code>mhtml install-quicklook</code></div>
+        <p class="hero-links">
+          <a class="button" href="#install-ql">{{qlCtaInstall}}</a>
+          <a href="{{homePath}}#try">{{qlCtaTry}}</a>
+        </p>
+        <p class="browsers">{{qlSupport}}</p>
+      </div>
+      <div class="result">
+        <a class="capture" href="/quicklook/preview.png" title="{{qlPreviewTitle}}">
+          <img src="/quicklook/preview.png?v={{build}}" width="{{qlPreviewWidth}}" height="{{qlPreviewHeight}}" alt="{{qlPreviewAlt}}">
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="install-ql" aria-labelledby="ql-install-title">
+    <div class="wrap contents">
+      <div>
+        <h2 id="ql-install-title">{{qlInstallTitle}}</h2>
+        <p class="intro">{{qlInstallLead}}</p>
+        <dl class="usage">
+          <div>
+            <dt><code>npm install -g mhtml-cli</code></dt>
+            <dd>{{qlInstallStep1}}</dd>
+          </div>
+          <div>
+            <dt><code>mhtml install-quicklook</code></dt>
+            <dd>{{qlInstallStep2}}</dd>
+          </div>
+          <div>
+            <dt><code>mhtml quicklook-status</code></dt>
+            <dd>{{qlInstallStep3}}</dd>
+          </div>
+          <div>
+            <dt><code>mhtml uninstall-quicklook</code></dt>
+            <dd>{{qlInstallStep4}}</dd>
+          </div>
+        </dl>
+        <p class="hint">{{qlEnableHint}}</p>
+      </div>
+      <a class="capture" href="/quicklook/app.png" title="{{qlAppTitle}}">
+        <img src="/quicklook/app.png?v={{build}}" width="{{qlAppWidth}}" height="{{qlAppHeight}}" loading="lazy" alt="{{qlAppAlt}}">
+      </a>
+    </div>
+  </section>
+
+  <section id="themes-ql" class="inside" aria-labelledby="ql-themes-title">
+    <div class="wrap two">
+      <div>
+        <h2 id="ql-themes-title">{{qlThemesTitle}}</h2>
+        <p class="intro">{{qlThemesLead}}</p>
+        <div class="code"><pre tabindex="0"><code>mhtml config theme airmail</code></pre></div>
+        <p>{{qlThemesNote}}</p>
+      </div>
+      <div>
+        <dl class="parts">
+          <div>
+            <dt><span class="size">{{qlFeatureThemeTag}}</span>{{qlFeatureThemeTitle}}</dt>
+            <dd>{{qlFeatureThemeText}}</dd>
+          </div>
+          <div>
+            <dt><span class="size">{{qlFeatureOfflineTag}}</span>{{qlFeatureOfflineTitle}}</dt>
+            <dd>{{qlFeatureOfflineText}}</dd>
+          </div>
+          <div>
+            <dt><span class="size">{{qlFeatureFallbackTag}}</span>{{qlFeatureFallbackTitle}}</dt>
+            <dd>{{qlFeatureFallbackText}}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="security-ql" aria-labelledby="ql-security-title">
+    <div class="wrap two">
+      <div>
+        <h2 id="ql-security-title">{{qlSecurityTitle}}</h2>
+        <p class="intro">{{qlSecurityLead}}</p>
+      </div>
+      <div>
+        <dl class="parts">
+          <div>
+            <dt><span class="size">{{qlSecSandboxTag}}</span>{{qlSecSandboxTitle}}</dt>
+            <dd>{{qlSecSandboxText}}</dd>
+          </div>
+          <div>
+            <dt><span class="size">{{qlSecSignTag}}</span>{{qlSecSignTitle}}</dt>
+            <dd>{{qlSecSignText}}</dd>
+          </div>
+          <div>
+            <dt><span class="size">{{qlSecDefaultTag}}</span>{{qlSecDefaultTitle}}</dt>
+            <dd>{{qlSecDefaultText}}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+</main>

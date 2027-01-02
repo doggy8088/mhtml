@@ -13,14 +13,29 @@ use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser};
 
 use mhtml::cli::{Cli, Command};
-use mhtml::{Options, config, config_cmd, preview, to_html};
+use mhtml::{Options, config, config_cmd, preview, quicklook, to_html};
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    if let Some(Command::Config { key, value, unset }) = &cli.command {
-        config_cmd::run(&cli, *key, value, *unset)?;
-        return Ok(());
+    match &cli.command {
+        Some(Command::Config { key, value, unset }) => {
+            config_cmd::run(&cli, *key, value, *unset)?;
+            return Ok(());
+        }
+        Some(Command::InstallQuicklook { from, force }) => {
+            quicklook::install(&cli, from.as_deref(), *force)?;
+            return Ok(());
+        }
+        Some(Command::QuicklookStatus) => {
+            quicklook::status(&cli)?;
+            return Ok(());
+        }
+        Some(Command::UninstallQuicklook) => {
+            quicklook::uninstall()?;
+            return Ok(());
+        }
+        None => {}
     }
 
     if cli.print_config_path {

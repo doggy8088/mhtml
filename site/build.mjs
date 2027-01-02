@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import en from './locales/en.mjs';
 import zh from './locales/zh-TW.mjs';
-import { DIST, MHTML, ORIGIN, READER_IMAGES, ROOT, SITE, THEMES, WASM } from './paths.mjs';
+import { DIST, MHTML, ORIGIN, QUICKLOOK_IMAGES, READER_IMAGES, ROOT, SITE, THEMES, WASM } from './paths.mjs';
 
 const locales = { 'zh-TW': zh, en };
 const version = readFileSync(`${ROOT}/Cargo.toml`, 'utf8').match(/^version = "(.+)"/m)[1];
@@ -65,6 +65,17 @@ mkdirSync(`${DIST}/extension/privacy`, { recursive: true });
 for (const [name, file] of Object.entries(READER_IMAGES)) {
   cpSync(`${ROOT}/${file}`, `${DIST}/extension/${name}`);
 }
+mkdirSync(`${DIST}/quicklook`, { recursive: true });
+mkdirSync(`${DIST}/en/quicklook`, { recursive: true });
+for (const [name, file] of Object.entries(QUICKLOOK_IMAGES)) {
+  cpSync(`${ROOT}/${file}`, `${DIST}/quicklook/${name}`);
+}
+function pngSize(file) {
+  const buf = readFileSync(file);
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+const qlPreviewSize = pngSize(`${DIST}/quicklook/preview.png`);
+const qlAppSize = pngSize(`${DIST}/quicklook/app.png`);
 
 // Browsers keep assets for a while. Their addresses change with their content, so
 // that a new page never runs with old scripts or styles.
@@ -73,6 +84,7 @@ const scripts = readdirSync(js).map((name) => `${js}/${name}`);
 const hash = createHash('sha256');
 const images = readdirSync(`${DIST}/assets/images`).map((name) => `${DIST}/assets/images/${name}`);
 for (const name of Object.keys(READER_IMAGES)) images.push(`${DIST}/extension/${name}`);
+for (const name of Object.keys(QUICKLOOK_IMAGES)) images.push(`${DIST}/quicklook/${name}`);
 for (const file of [...scripts, ...images, `${DIST}/assets/site.css`, WASM]) hash.update(readFileSync(file));
 const build = hash.digest('hex').slice(0, 10);
 for (const file of scripts) {
@@ -187,11 +199,36 @@ writePage('privacy', 'extension-nav', {
   headingId, toc, summary, body,
 });
 
+const qlAlternates = Object.values(locales).map(({ lang, qlPath }) => [lang, qlPath]);
+const qlAlternateLinks = [...qlAlternates, ['x-default', '/quicklook/']].map(([lang, path]) =>
+  `<link rel="alternate" hreflang="${lang}" href="${ORIGIN}${path}">`).join('\n');
+for (const text of Object.values(locales)) {
+  writePage('quicklook', 'quicklook-nav', {
+    ...text,
+    path: text.qlPath,
+    homePath: text.path,
+    otherQuicklookPath: text.qlOtherPath,
+    title: text.qlTitle,
+    description: text.qlDescription,
+    alternateLinks: qlAlternateLinks,
+    ogImage: '/quicklook/preview.png',
+    ogAlt: text.qlOgAlt,
+    ogWidth: qlPreviewSize.width,
+    ogHeight: qlPreviewSize.height,
+    qlPreviewWidth: qlPreviewSize.width,
+    qlPreviewHeight: qlPreviewSize.height,
+    qlAppWidth: qlAppSize.width,
+    qlAppHeight: qlAppSize.height,
+  });
+}
+
 const today = new Date().toISOString().slice(0, 10);
 const alternates = Object.values(locales).map((text) => `<xhtml:link rel="alternate" hreflang="${text.lang}" href="${ORIGIN}${text.path}"/>`).join('');
+const qlSitemapAlternates = Object.values(locales).map((text) => `<xhtml:link rel="alternate" hreflang="${text.lang}" href="${ORIGIN}${text.qlPath}"/>`).join('');
 writeFileSync(`${DIST}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${Object.values(locales).map((text) => `  <url><loc>${ORIGIN}${text.path}</loc><lastmod>${today}</lastmod>${alternates}</url>`).join('\n')}
+${Object.values(locales).map((text) => `  <url><loc>${ORIGIN}${text.qlPath}</loc><lastmod>${today}</lastmod>${qlSitemapAlternates}</url>`).join('\n')}
   <url><loc>${ORIGIN}/extension/</loc><lastmod>${today}</lastmod></url>
   <url><loc>${ORIGIN}/extension/privacy/</loc><lastmod>${today}</lastmod></url>
 </urlset>

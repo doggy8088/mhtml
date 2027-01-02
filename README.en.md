@@ -53,6 +53,18 @@ Or grab a binary from [Releases](https://github.com/doggy8088/mhtml/releases), o
 cargo install --git https://github.com/doggy8088/mhtml
 ```
 
+### macOS Quick Look preview (optional)
+
+On macOS 13+ (Apple Silicon / Intel), install the native Quick Look extension to preview Markdown files directly in Finder with Space — without opening a browser or changing your double-click default editor. See the [Quick Look page](https://mhtml.gh.miniasp.com/en/quicklook/) for details.
+
+```sh
+mhtml install-quicklook    # download notarized bundle, verify signature & SHA-256, register, sync theme
+mhtml quicklook-status     # show install path, version, synced theme, and enablement status
+mhtml uninstall-quicklook  # unregister and remove the app (keeps CLI and config)
+```
+
+Running `mhtml config theme <name>` (or `--unset theme`) automatically syncs built-in themes to Quick Look (custom themes fall back to `auto`). If macOS requires manual activation, enable `mhtml Quick Look` in **System Settings → General → Login Items & Extensions → Quick Look**.
+
 ## Usage
 
 > 🤖 **For AI agents and scripts**: `mhtml --help` is a complete guide — quick start, the output contract (exit codes, stdout/stderr split), grouped examples, styling hooks, config file and troubleshooting. In automation always pass an OUTPUT (or `-`) or `--no-open`, and add `--no-config` for reproducible output.
@@ -283,6 +295,11 @@ make preview   # preview examples/example.md in the browser
 make themes    # list built-in and custom themes (themes-builtin, themes-custom: just one kind)
 make release   # optimized build at target/release/mhtml
 make tag       # verify versions, then create the local vX.Y.Z tag
+make quicklook           # build the macOS Quick Look host app and extension
+make quicklook-install   # build, dev-sign, install, and register locally
+make quicklook-status    # show local Quick Look install and enablement status
+make quicklook-uninstall # unregister and remove the local Quick Look app
+make quicklook-package   # Developer ID sign, Apple notarize, and package ZIP for QUICKLOOK_ARCH
 ```
 
 ### Website

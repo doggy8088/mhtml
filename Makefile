@@ -11,10 +11,12 @@ SHOTS ?= $(filter-out auto,$(BUILTIN_THEMES))
 
 .PHONY: help build release run preview example themes themes-builtin themes-custom screenshots site site-wasm site-serve site-test site-images test test-rust test-npm fmt fmt-check lint check \
         extensions extension-test extension-browser-test extension-pack extension-safari extension-cws extension-cws-images \
+        quicklook quicklook-install quicklook-uninstall quicklook-status quicklook-package \
         install uninstall npm-pack bump version version-check tag clean
 
 CARGO ?= cargo
 NPM   ?= npm
+QUICKLOOK_ARCH ?= $(shell uname -m | sed 's/x86_64/x64/')
 
 # Arguments passed to the binary by `make run`, e.g. make run ARGS="examples/example.md out.html --theme dark"
 ARGS ?= examples/example.md --no-open
@@ -125,6 +127,22 @@ extension-safari: extensions ## Generate the Safari host apps for macOS and iOS 
 			--app-name mhtml --bundle-identifier com.miniasp.mhtml --swift --no-open --no-prompt; \
 	fi
 	@echo "Safari project: target/safari/mhtml/mhtml.xcodeproj"
+
+quicklook: ## Build the macOS Quick Look host app and extension (QUICKLOOK_ARCH=arm64|x64)
+	./quicklook/scripts/build.sh --arch "$(QUICKLOOK_ARCH)" --signing auto
+
+quicklook-install: quicklook ## Build, sign, install, and register the local macOS Quick Look app
+	MHTML_QUICKLOOK_ALLOW_DEV_SIGNING=1 $(CARGO) run -- install-quicklook \
+		--from "quicklook/build/$(QUICKLOOK_ARCH)/mhtml Quick Look.app" --force
+
+quicklook-uninstall: ## Unregister and remove the local macOS Quick Look app
+	$(CARGO) run -- uninstall-quicklook
+
+quicklook-status: ## Show macOS Quick Look installation, version, theme, and enablement status
+	$(CARGO) run -- quicklook-status
+
+quicklook-package: ## Build, Developer ID sign, notarize, and package Quick Look (QUICKLOOK_ARCH=arm64|x64)
+	./quicklook/scripts/package.sh --arch "$(QUICKLOOK_ARCH)"
 
 test: test-rust test-npm test-scripts ## Run all tests
 

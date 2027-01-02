@@ -39,6 +39,11 @@ EXAMPLES
     $ mhtml config theme airmail                        # write it; comments in the file stay
     $ mhtml config css a.css b.css                      # a list takes one or more values
     $ mhtml config --unset theme                        # back to the built-in default
+  macOS Quick Look
+    $ mhtml install-quicklook                           # install/update for Finder Space preview
+    $ mhtml install-quicklook --from ./mhtml-ql.zip --force  # install from a local archive/app
+    $ mhtml quicklook-status                            # show version, theme and enablement
+    $ mhtml uninstall-quicklook                         # remove the Quick Look app (keep CLI)
 
 STYLING HOOKS (put these in a --css file or in `custom_css`)
   The built-in style is driven by CSS custom properties; overriding a few is usually enough:

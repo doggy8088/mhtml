@@ -12,6 +12,7 @@ on:
       - extension/PRIVACY.md
       - extension/cws/images/*.png
       - docs/extension-*.png
+      - docs/quicklook-*.png
       - src/**
       - assets/**
       - Cargo.toml

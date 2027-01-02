@@ -83,3 +83,33 @@ jobs:
         run: |
           ./node_modules/.bin/playwright install --with-deps --no-shell chromium
           npm run test:browser
+
+  quicklook:
+    name: macOS Quick Look
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: quicklook/ffi
+      - name: Format FFI crate
+        run: cargo fmt --manifest-path quicklook/ffi/Cargo.toml --check
+      - name: Clippy FFI crate
+        run: cargo clippy --manifest-path quicklook/ffi/Cargo.toml --all-targets -- -D warnings
+      - name: Test FFI crate
+        run: cargo test --manifest-path quicklook/ffi/Cargo.toml
+      - name: Build Quick Look app (ad-hoc signed)
+        run: ./quicklook/scripts/build.sh --arch arm64 --signing adhoc
+      - name: Verify Bundle IDs and version
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"(.*)".*/\1/')
+          app="quicklook/build/arm64/mhtml Quick Look.app"
+          appex="$app/Contents/PlugIns/mhtml Quick Look Preview.appex"
+          [ "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = "com.doggy8088.mhtml.quicklook" ]
+          [ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$version" ]
+          [ "$(plutil -extract CFBundleIdentifier raw -o - "$appex/Contents/Info.plist")" = "com.doggy8088.mhtml.quicklook.preview" ]
+          [ "$(plutil -extract CFBundleShortVersionString raw -o - "$appex/Contents/Info.plist")" = "$version" ]

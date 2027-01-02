@@ -285,7 +285,21 @@ fn set(cli: &Cli, key: Key, values: &[String]) -> Result<()> {
         println!("Created {}", path.display());
     }
     println!("Set {} = {shown} in {}", spec.name, path.display());
+    if spec.key == Key::Theme
+        && uses_default_config(cli)
+        && let Err(err) =
+            crate::quicklook::sync_theme_if_installed(values.first().map(String::as_str))
+    {
+        eprintln!("warning: failed to sync theme to Quick Look: {err}");
+    }
     Ok(())
+}
+
+fn uses_default_config(cli: &Cli) -> bool {
+    cli.config.is_none()
+        && std::env::var_os("MHTML_CONFIG")
+            .filter(|v| !v.is_empty())
+            .is_none()
 }
 
 /// Removes one setting, back to the built-in default.
@@ -311,6 +325,12 @@ fn remove(cli: &Cli, key: Key) -> Result<()> {
     validate(&edited, &path)?;
     write(&path, &edited)?;
     println!("Removed {} from {}", spec.name, path.display());
+    if spec.key == Key::Theme
+        && uses_default_config(cli)
+        && let Err(err) = crate::quicklook::sync_theme_if_installed(None)
+    {
+        eprintln!("warning: failed to sync theme reset to Quick Look: {err}");
+    }
     Ok(())
 }
 

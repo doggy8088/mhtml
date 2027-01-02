@@ -56,6 +56,18 @@ npx mhtml-cli README.md      # 或不安裝直接執行
 cargo install --git https://github.com/doggy8088/mhtml   # 需要 Rust 1.88+
 ```
 
+### macOS Quick Look 預覽（選用）
+
+在 macOS 13+（Apple Silicon / Intel）安裝 CLI 後，可安裝原生 Quick Look 擴充功能，在 Finder 選取 Markdown 檔案按空白鍵直接以 mhtml 排版預覽（不開啟瀏覽器，且保留原本的雙擊預設開啟程式）。詳見 [Quick Look 說明頁](https://mhtml.gh.miniasp.com/quicklook/)。
+
+```sh
+mhtml install-quicklook    # 下載已公證安裝包、驗證簽章與 SHA-256、註冊並同步內建主題
+mhtml quicklook-status     # 查看安裝路徑、版本、同步主題與啟用狀態
+mhtml uninstall-quicklook  # 解除註冊並移除 App（保留 CLI 與設定檔）
+```
+
+執行 `mhtml config theme <主題>`（或 `--unset theme`）時，會自動將內建主題同步至 Quick Look（自訂主題回退為 `auto`）。若系統未自動啟用延伸功能，請到「系統設定 → 一般 → 登入項目與延伸功能 → 快速查看」開啟 `mhtml Quick Look`。
+
 ## 使用方式
 
 > 🤖 **給 AI agent 與腳本**：`mhtml --help` 內含完整指南——快速上手、輸出契約（exit code、stdout／stderr 分工）、分類範例、樣式鉤子、設定檔與疑難排解。自動化時請一律指定 OUTPUT（或 `-`）或加上 `--no-open`，並加 `--no-config` 取得可重現的輸出。
@@ -375,6 +387,11 @@ make preview   # 在瀏覽器預覽 examples/example.md
 make themes    # 列出內建與自訂主題（themes-builtin、themes-custom 只列其中一種）
 make release   # 最佳化建置 target/release/mhtml
 make tag       # 檢查版本一致後建立本機 vX.Y.Z tag
+make quicklook           # 建置目前 Mac 架構的 Quick Look App 與擴充功能
+make quicklook-install   # 建置、開發簽署並安裝本機 Quick Look 版本
+make quicklook-status    # 查詢本機 Quick Look 安裝與啟用狀態
+make quicklook-uninstall # 解除註冊並移除本機 Quick Look 版本
+make quicklook-package   # 正式 Developer ID 簽署、Apple 公證並打包指定架構 ZIP
 ```
 
 ### 網站

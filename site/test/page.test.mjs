@@ -5,15 +5,16 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import en from '../locales/en.mjs';
 import zh from '../locales/zh-TW.mjs';
-import { DIST, MHTML, ORIGIN, READER_IMAGES, ROOT, THEMES } from '../paths.mjs';
+import { DIST, MHTML, ORIGIN, QUICKLOOK_IMAGES, READER_IMAGES, ROOT, THEMES } from '../paths.mjs';
 import { fileName } from '../src/assets/js/files.js';
 
 const pages = { 'index.html': zh, 'en/index.html': en };
 const extensionPages = ['extension/index.html', 'extension/privacy/index.html'];
+const quicklookPages = ['quicklook/index.html', 'en/quicklook/index.html'];
 const read = (file) => readFileSync(`${DIST}/${file}`, 'utf8');
 const attributes = (html, name) => [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((match) => match[1]);
 
-for (const file of [...Object.keys(pages), ...extensionPages]) {
+for (const file of [...Object.keys(pages), ...extensionPages, ...quicklookPages]) {
   const html = read(file);
 
   test(`${file}: every local file and #part it links to exists`, () => {
@@ -157,12 +158,45 @@ test('there is a demo page for every theme and language', () => {
 });
 
 test('scripts, styles and the converter share one address key, so versions never mix', () => {
-  const files = [...Object.keys(pages), ...extensionPages, ...readdirSync(`${DIST}/assets/js`).map((name) => `assets/js/${name}`)];
+  const files = [...Object.keys(pages), ...extensionPages, ...quicklookPages, ...readdirSync(`${DIST}/assets/js`).map((name) => `assets/js/${name}`)];
   const all = files.map(read).join('\n');
   const keys = [...all.matchAll(/(?:\.js|\.css|\.wasm)\?v=(\w*)/g)].map((match) => match[1]);
   assert.match(keys[0], /^[0-9a-f]{10}$/);
   assert.equal(new Set(keys).size, 1);
   assert.doesNotMatch(all, /(?:from |URL\()'[^']+\.(?:js|wasm)'/);
+});
+
+test('quicklook pages are bilingual, share the layout, and reference real PNG screenshots', () => {
+  const home = read('index.html');
+  assert.ok(attributes(home, 'href').includes('/quicklook/'));
+  assert.ok(attributes(read('en/index.html'), 'href').includes('/en/quicklook/'));
+  const scripts = (html) => html.match(/<script\b[^>]*>.*?<\/script>/gs);
+  const headerScripts = scripts(home).filter((tag) => !tag.includes('type='));
+
+  for (const [file, lang, other] of [
+    ['quicklook/index.html', 'zh-Hant-TW', '/en/quicklook/'],
+    ['en/quicklook/index.html', 'en', '/quicklook/'],
+  ]) {
+    const html = read(file);
+    const path = '/' + file.replace('index.html', '');
+    assert.deepEqual(scripts(html), headerScripts);
+    assert.ok(html.includes(`<html lang="${lang}">`));
+    assert.ok(html.includes(`<link rel="canonical" href="${ORIGIN}${path}">`));
+    assert.ok(html.includes(`href="${path}" aria-current="page"`));
+    assert.ok(attributes(html, 'href').includes(other));
+    assert.ok(read('sitemap.xml').includes(`<loc>${ORIGIN}${path}</loc>`));
+    assert.equal(html.match(/<h1\b/g).length, 1);
+    for (const name of Object.keys(QUICKLOOK_IMAGES)) {
+      const tag = html.match(/<img [^>]+>/g).find((img) => img.includes(`src="/quicklook/${name}?v=`));
+      assert.ok(tag && attributes(tag, 'alt')[0].length > 10, `${file}: ${name}`);
+      const png = readFileSync(`${DIST}/quicklook/${name}`);
+      assert.deepEqual(
+        ['width', 'height'].map((key) => Number(attributes(tag, key)[0])),
+        [png.readUInt32BE(16), png.readUInt32BE(20)],
+        `${file}: ${name}`
+      );
+    }
+  }
 });
 
 test('download names are safe', () => {

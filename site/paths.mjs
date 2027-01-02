@@ -15,3 +15,7 @@ export const READER_IMAGES = {
   'raw.png': 'extension/cws/images/raw.png',
   'night-market.png': 'extension/cws/images/night-market.png',
 };
+export const QUICKLOOK_IMAGES = {
+  'preview.png': 'docs/quicklook-airmail.png',
+  'app.png': 'docs/quicklook-app.png',
+};

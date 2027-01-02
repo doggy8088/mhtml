@@ -1,0 +1,4 @@
+module MhtmlQuickLookFFI {
+    header "mhtml_quicklook.h"
+    export *
+}

@@ -1451,3 +1451,297 @@ fn config_uses_the_default_location_and_creates_it() {
     assert!(stdout(&wrote).contains("Created"), "{}", stdout(&wrote));
     assert_eq!(stdout(&run(&["theme"])), "airmail\n");
 }
+
+#[test]
+fn quicklook_subcommands_expose_help() {
+    for sub in [
+        "install-quicklook",
+        "quicklook-status",
+        "uninstall-quicklook",
+    ] {
+        let res = bin().args([sub, "--help"]).output().unwrap();
+        assert!(res.status.success(), "{sub}: {}", stderr(&res));
+    }
+    let install_help = stdout(
+        &bin()
+            .args(["install-quicklook", "--help"])
+            .output()
+            .unwrap(),
+    );
+    assert!(install_help.contains("--from"), "{install_help}");
+    assert!(install_help.contains("--force"), "{install_help}");
+}
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn quicklook_subcommands_fail_gracefully_outside_macos() {
+    for sub in [
+        "install-quicklook",
+        "quicklook-status",
+        "uninstall-quicklook",
+    ] {
+        let res = bin().arg(sub).output().unwrap();
+        assert!(!res.status.success(), "{sub} should fail outside macOS");
+        assert!(
+            stderr(&res).to_ascii_lowercase().contains("macos"),
+            "{sub}: {}",
+            stderr(&res)
+        );
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod quicklook_macos_tests {
+    use super::*;
+    use std::io::Read as _;
+    use std::net::TcpListener;
+    use std::os::unix::fs::PermissionsExt;
+    use std::thread;
+
+    fn write_plist(path: &Path, bundle_id: &str, version: &str) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let content = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+             <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+             <plist version=\"1.0\"><dict>\n\
+             <key>CFBundleIdentifier</key><string>{bundle_id}</string>\n\
+             <key>CFBundleShortVersionString</key><string>{version}</string>\n\
+             </dict></plist>\n"
+        );
+        fs::write(path, content).unwrap();
+    }
+
+    fn write_ext_plist(path: &Path, bundle_id: &str, version: &str) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let content = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+             <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+             <plist version=\"1.0\"><dict>\n\
+             <key>CFBundleIdentifier</key><string>{bundle_id}</string>\n\
+             <key>CFBundleShortVersionString</key><string>{version}</string>\n\
+             <key>NSExtension</key><dict>\n\
+             <key>NSExtensionPointIdentifier</key><string>com.apple.quicklook.preview</string>\n\
+             </dict>\n\
+             </dict></plist>\n"
+        );
+        fs::write(path, content).unwrap();
+    }
+
+    fn make_fake_app(dir: &Path, bundle_id: &str, version: &str) -> PathBuf {
+        let app = dir.join("mhtml Quick Look.app");
+        let appex = app
+            .join("Contents")
+            .join("PlugIns")
+            .join("mhtml Quick Look Preview.appex");
+        write_plist(&app.join("Contents/Info.plist"), bundle_id, version);
+        write_ext_plist(
+            &appex.join("Contents/Info.plist"),
+            "com.doggy8088.mhtml.quicklook.preview",
+            version,
+        );
+        app
+    }
+
+    fn write_mock_script(path: &Path, body: &str) {
+        fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        let mut perms = fs::metadata(path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(path, perms).unwrap();
+    }
+
+    fn serve_files(files: Vec<(String, Vec<u8>)>) -> (String, thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = thread::spawn(move || {
+            for stream in listener.incoming().take(6) {
+                let Ok(mut stream) = stream else { break };
+                let mut buf = [0u8; 4096];
+                let n = stream.read(&mut buf).unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let req_path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("/");
+                if let Some((_, body)) = files.iter().find(|(p, _)| p == req_path) {
+                    let header = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(header.as_bytes());
+                    let _ = stream.write_all(body);
+                } else {
+                    let _ = stream.write_all(
+                        b"HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nnot found",
+                    );
+                }
+            }
+        });
+        (format!("http://{addr}"), handle)
+    }
+
+    #[test]
+    fn quicklook_refuses_foreign_bundle_id_on_install_and_uninstall() {
+        let dir = Scratch::new("ql-foreign");
+        let install_dir = dir.path().join("Apps");
+        let settings = dir.path().join("settings.json");
+        make_fake_app(&install_dir, "com.example.other.app", "1.0.0");
+
+        let res = bin()
+            .env("MHTML_QUICKLOOK_INSTALL_DIR", &install_dir)
+            .env("MHTML_QUICKLOOK_SETTINGS_PATH", &settings)
+            .arg("install-quicklook")
+            .output()
+            .unwrap();
+        assert!(!res.status.success());
+        assert!(stderr(&res).contains("Bundle ID"), "{}", stderr(&res));
+
+        let unres = bin()
+            .env("MHTML_QUICKLOOK_INSTALL_DIR", &install_dir)
+            .env("MHTML_QUICKLOOK_SETTINGS_PATH", &settings)
+            .arg("uninstall-quicklook")
+            .output()
+            .unwrap();
+        assert!(!unres.status.success());
+        assert!(stderr(&unres).contains("Bundle ID"), "{}", stderr(&unres));
+        assert!(install_dir.join("mhtml Quick Look.app").is_dir());
+    }
+
+    #[test]
+    fn quicklook_same_version_skips_download_and_syncs_builtin_theme() {
+        let dir = Scratch::new("ql-same-ver");
+        let install_dir = dir.path().join("Apps");
+        let settings = dir.path().join("settings.json");
+        let cfg = dir.file("config.toml", "theme = \"airmail\"\n");
+        let mock_pk = dir.path().join("pluginkit");
+        let app = make_fake_app(
+            &install_dir,
+            "com.doggy8088.mhtml.quicklook",
+            env!("CARGO_PKG_VERSION"),
+        );
+        let appex = app
+            .join("Contents/PlugIns/mhtml Quick Look Preview.appex")
+            .display()
+            .to_string();
+        write_mock_script(
+            &mock_pk,
+            &format!(
+                "echo \"+    com.doggy8088.mhtml.quicklook.preview(0.8.0)\tUUID\tnow\t{appex}\""
+            ),
+        );
+
+        let res = bin()
+            .env("MHTML_QUICKLOOK_INSTALL_DIR", &install_dir)
+            .env("MHTML_QUICKLOOK_SETTINGS_PATH", &settings)
+            .env("MHTML_QUICKLOOK_PLUGINKIT", &mock_pk)
+            .env("MHTML_DOWNLOAD_BASE", "http://127.0.0.1:9")
+            .args(["--config", cfg.to_str().unwrap(), "install-quicklook"])
+            .output()
+            .unwrap();
+        assert!(res.status.success(), "{}", stderr(&res));
+        assert!(
+            stdout(&res).contains("skipping download"),
+            "{}",
+            stdout(&res)
+        );
+        assert_eq!(
+            fs::read_to_string(&settings).unwrap(),
+            "{\"theme\":\"airmail\"}\n"
+        );
+
+        let status_res = bin()
+            .env("MHTML_QUICKLOOK_INSTALL_DIR", &install_dir)
+            .env("MHTML_QUICKLOOK_SETTINGS_PATH", &settings)
+            .env("MHTML_QUICKLOOK_PLUGINKIT", &mock_pk)
+            .args(["--config", cfg.to_str().unwrap(), "quicklook-status"])
+            .output()
+            .unwrap();
+        assert!(status_res.status.success(), "{}", stderr(&status_res));
+        let out = stdout(&status_res);
+        assert!(out.contains("Installed:         yes"), "{out}");
+        assert!(out.contains("Registered:        yes"), "{out}");
+        assert!(out.contains("Enabled:           yes"), "{out}");
+        assert!(out.contains("Synced theme:      airmail"), "{out}");
+    }
+
+    #[test]
+    fn quicklook_download_404_and_checksum_mismatch_preserve_existing_app() {
+        let dir = Scratch::new("ql-bad-dl");
+        let install_dir = dir.path().join("Apps");
+        let settings = dir.path().join("settings.json");
+        let existing = make_fake_app(&install_dir, "com.doggy8088.mhtml.quicklook", "0.7.0");
+        let marker = existing.join("keep.txt");
+        fs::write(&marker, "existing").unwrap();
+
+        let (base_404, handle_404) = serve_files(vec![]);
+        let res_404 = bin()
+            .env("MHTML_QUICKLOOK_INSTALL_DIR", &install_dir)
+            .env("MHTML_QUICKLOOK_SETTINGS_PATH", &settings)
+            .env("MHTML_DOWNLOAD_BASE", &base_404)
+            .args(["--no-config", "install-quicklook"])
+            .output()
+            .unwrap();
+        assert!(!res_404.status.success());
+        assert!(marker.is_file());
+        drop(handle_404);
+
+        let asset = if cfg!(target_arch = "aarch64") {
+            "mhtml-quicklook-darwin-arm64.zip"
+        } else {
+            "mhtml-quicklook-darwin-x64.zip"
+        };
+        let bad_sha =
+            format!("0000000000000000000000000000000000000000000000000000000000000000  {asset}\n");
+        let (base_bad, handle_bad) = serve_files(vec![
+            (format!("/{asset}"), b"not-a-real-zip".to_vec()),
+            (format!("/{asset}.sha256"), bad_sha.into_bytes()),
+        ]);
+        let res_bad = bin()
+            .env("MHTML_QUICKLOOK_INSTALL_DIR", &install_dir)
+            .env("MHTML_QUICKLOOK_SETTINGS_PATH", &settings)
+            .env("MHTML_DOWNLOAD_BASE", &base_bad)
+            .args(["--no-config", "install-quicklook"])
+            .output()
+            .unwrap();
+        assert!(!res_bad.status.success());
+        assert!(
+            stderr(&res_bad).contains("SHA-256 mismatch"),
+            "{}",
+            stderr(&res_bad)
+        );
+        assert!(marker.is_file());
+        drop(handle_bad);
+    }
+
+    #[test]
+    fn quicklook_config_theme_syncs_and_falls_back_for_custom_theme() {
+        let dir = Scratch::new("ql-cfg-sync");
+        let home = dir.path();
+        let settings = dir.path().join("settings.json");
+        let run = |args: &[&str]| {
+            bin()
+                .env("HOME", home)
+                .env("XDG_CONFIG_HOME", home)
+                .env("APPDATA", home)
+                .env("MHTML_QUICKLOOK_SETTINGS_PATH", &settings)
+                .arg("config")
+                .args(args)
+                .output()
+                .unwrap()
+        };
+
+        let res = run(&["theme", "night-market"]);
+        assert!(res.status.success(), "{}", stderr(&res));
+        assert_eq!(
+            fs::read_to_string(&settings).unwrap(),
+            "{\"theme\":\"night-market\"}\n"
+        );
+
+        let unset = run(&["--unset", "theme"]);
+        assert!(unset.status.success(), "{}", stderr(&unset));
+        assert_eq!(
+            fs::read_to_string(&settings).unwrap(),
+            "{\"theme\":\"auto\"}\n"
+        );
+    }
+}

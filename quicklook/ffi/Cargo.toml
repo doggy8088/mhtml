@@ -1,0 +1,25 @@
+# Shared by the macOS Quick Look preview extension.
+# Built by quicklook/scripts/build-ffi.sh; never published.
+[package]
+name = "mhtml-quicklook-ffi"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[lib]
+name = "mhtml_quicklook_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+mhtml = { path = "../..", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Stand-alone: not part of the published crate's build.
+[workspace]

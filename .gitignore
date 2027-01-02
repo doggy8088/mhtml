@@ -8,3 +8,8 @@
 __pycache__/
 /extension/node_modules
 /extension/dist
+/quicklook/ffi/target
+/quicklook/build
+/quicklook/dist
+quicklook/MhtmlQuickLook.xcodeproj/xcuserdata
+quicklook/MhtmlQuickLook.xcodeproj/project.xcworkspace/xcuserdata

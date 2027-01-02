@@ -14,7 +14,7 @@ use crate::config_cmd::Key as ConfigKey;
     long_about = include_str!("../assets/help-long-about.txt"),
     after_help = include_str!("../assets/help-after-short.txt"),
     after_long_help = include_str!("../assets/help-after-long.txt"),
-    override_usage = "mhtml [OPTIONS] <INPUT> [OUTPUT]\n       <markdown> | mhtml [OPTIONS]\n       mhtml config [KEY] [VALUE]...\n       mhtml config --unset KEY\n       mhtml --init-config | --print-config-path\n       mhtml --init-theme <NAME|PATH> [--full]",
+    override_usage = "mhtml [OPTIONS] <INPUT> [OUTPUT]\n       <markdown> | mhtml [OPTIONS]\n       mhtml config [KEY] [VALUE]...\n       mhtml config --unset KEY\n       mhtml install-quicklook [--from <PATH>] [--force]\n       mhtml quicklook-status | uninstall-quicklook\n       mhtml --init-config | --print-config-path\n       mhtml --init-theme <NAME|PATH> [--full]",
     help_template = "{name} {version}\n{usage-heading} {usage}\n\n{about-with-newline}\n{all-args}\n{after-help}"
 )]
 pub struct Cli {
@@ -203,6 +203,23 @@ pub enum Command {
         #[arg(long, requires = "key", conflicts_with = "value")]
         unset: bool,
     },
+
+    /// Install or update the macOS Quick Look preview extension (macOS only)
+    InstallQuicklook {
+        /// Install from a local .app bundle or .zip archive instead of downloading
+        #[arg(long, value_name = "PATH")]
+        from: Option<PathBuf>,
+
+        /// Reinstall even when the matching version is already installed
+        #[arg(long)]
+        force: bool,
+    },
+
+    /// Show macOS Quick Look installation, version, theme, and enablement status
+    QuicklookStatus,
+
+    /// Unregister and remove the macOS Quick Look preview app (keeps CLI and config)
+    UninstallQuicklook,
 }
 
 /// Resolves a `--x` / `--no-x` flag pair: whichever was given wins, `None` when
