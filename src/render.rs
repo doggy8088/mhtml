@@ -1025,13 +1025,14 @@ fn highlight_code_blocks(events: Vec<Event<'_>>) -> (Vec<Event<'_>>, bool) {
 
 fn unique_slug(text: &str, seen: &mut HashMap<String, usize>) -> String {
     let base = slugify(text);
-    let count = seen.entry(base.clone()).or_insert(0);
-    let slug = if *count == 0 {
-        base
-    } else {
-        format!("{base}-{count}")
-    };
-    *count += 1;
+    let mut slug = base.clone();
+    let mut count = seen.get(&base).copied().unwrap_or(0);
+    while seen.contains_key(&slug) {
+        count += 1;
+        slug = format!("{base}-{count}");
+    }
+    seen.insert(base, count);
+    seen.insert(slug.clone(), 0);
     slug
 }
 
@@ -1111,6 +1112,25 @@ mod tests {
         assert!(html.contains("id=\"你好-world\""), "{html}");
         assert!(html.contains("id=\"same\""));
         assert!(html.contains("id=\"same-1\""));
+    }
+
+    #[test]
+    fn generated_heading_ids_do_not_collide_with_suffixes() {
+        let o = with(|o| o.toc_title = Some("TOC".into()));
+        for (md, expected) in [
+            ("# Demo\n\n## A\n\n## A\n\n## A-1\n", ["a", "a-1", "a-1-1"]),
+            ("# Demo\n\n## A\n\n## A-1\n\n## A\n", ["a", "a-1", "a-2"]),
+        ] {
+            let html = render(md, &o).body;
+            for id in expected {
+                assert_eq!(html.matches(&format!("id=\"{id}\"")).count(), 1, "{html}");
+                assert_eq!(
+                    html.matches(&format!("href=\"#{id}\"")).count(),
+                    1,
+                    "{html}"
+                );
+            }
+        }
     }
 
     #[test]
