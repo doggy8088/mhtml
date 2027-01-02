@@ -73,6 +73,16 @@ mhtml uninstall-quicklook  # 解除註冊並移除 App（保留 CLI 與設定檔
 
 執行 `mhtml config theme <主題>`（或 `--unset theme`）時，會自動將內建主題同步至 Quick Look（自訂主題回退為 `auto`）。若系統未自動啟用延伸功能，請到「系統設定 → 一般 → 登入項目與延伸功能 → 快速查看」開啟 `mhtml Quick Look`。
 
+### Windows 閱讀器（選用，不需要 CLI）
+
+下載並執行 [`mhtml-windows-setup.exe`](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-windows-setup.exe)（[SHA-256](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-windows-setup.exe.sha256)，支援 Windows 10 1809 以上與 Windows 11，x64／Arm64，不需系統管理員權限），適合只想閱讀 Markdown 的人：
+
+- **雙擊** `.md`、`.markdown`、`.mdown`、`.mkd`、`.mkdn` 檔案，用獨立視窗閱讀。電腦上已有其他 Markdown 程式時，Windows 會詢問一次，選 mhtml 再按「一律」即可。
+- 在檔案總管選取檔案**按空白鍵**快速預覽，再按一次或按 `Esc` 關閉。用方向鍵換檔案時，預覽會跟著換。
+- 按右下角的「⋯」可換主題、列印、存成 PDF，或改用瀏覽器開啟。主題等設定與 CLI 共用同一份[設定檔](#設定檔)。
+
+文件裡的程式不會執行，文件也無法連上網路。空白鍵預覽只在檔案總管位於最上層時接收按鍵，不會收到你在其他程式輸入的內容。運作方式與開發說明見 [windows/README.md](windows/README.md)。
+
 ## 使用方式
 
 > 🤖 **給 AI agent 與腳本**：`mhtml --help` 內含完整指南——快速上手、輸出契約（exit code、stdout／stderr 分工）、分類範例、樣式鉤子、設定檔與疑難排解。自動化時請一律指定 OUTPUT（或 `-`）或加上 `--no-open`，並加 `--no-config` 取得可重現的輸出。
@@ -399,6 +409,8 @@ make quicklook-uninstall # 解除註冊並移除本機 Quick Look 版本
 make quicklook-package   # 正式 Developer ID 簽署、Apple 公證並打包指定架構 ZIP
 make macos-pkg           # 建置、簽署並公證通用 macOS .pkg 安裝包（CLI + Quick Look）
 ```
+
+Windows 閱讀器與安裝檔在 Windows 上用 `pwsh windows/build.ps1` 建置，詳見 [windows/README.md](windows/README.md)。
 
 ### 網站
 
