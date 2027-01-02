@@ -393,11 +393,14 @@ function enhance(document, window, navigator, signal) {
       }
       if (hint) hint.hidden = !sideways;
     }
-    update();
     if (window.ResizeObserver) {
+      // Reports the first size as well, after one layout for all tables. Calling
+      // update() here instead would lay out the whole page once per table.
       var observer = new window.ResizeObserver(update);
       observer.observe(wrap);
       if (signal) signal.addEventListener('abort', function () { observer.disconnect(); });
+    } else {
+      update();
     }
   }
 

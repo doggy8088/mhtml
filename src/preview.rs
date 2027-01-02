@@ -135,11 +135,20 @@ pub fn stdin_has_piped_data() -> bool {
 /// relative images and links keep working from the temp file.
 pub fn dir_to_file_url(dir: &Path) -> String {
     let abs = fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
-    let mut s = abs.to_string_lossy().replace('\\', "/");
-    if let Some(rest) = s.strip_prefix("//?/") {
+    path_to_file_url(&abs.to_string_lossy())
+}
+
+fn path_to_file_url(path: &str) -> String {
+    let mut s = path.replace('\\', "/");
+    if let Some(rest) = s.strip_prefix("//?/UNC/") {
+        s = format!("//{rest}"); // Windows share: file://server/share/…
+    } else if let Some(rest) = s.strip_prefix("//?/") {
         s = rest.to_string(); // Windows verbatim prefix
     }
-    let mut url = String::from("file://");
+    let mut url = String::from("file:");
+    if !s.starts_with("//") {
+        url.push_str("//");
+    }
     if !s.starts_with('/') {
         url.push('/'); // Windows drive letter: file:///C:/…
     }
@@ -166,6 +175,19 @@ mod tests {
         let url = dir_to_file_url(Path::new("/definitely/not/here/我的 docs"));
         assert!(url.starts_with("file:///definitely/not/here/"), "{url}");
         assert!(url.ends_with("%E6%88%91%E7%9A%84%20docs/"), "{url}");
+    }
+
+    #[test]
+    fn file_url_handles_windows_drives_and_shares() {
+        for (path, url) in [
+            (r"\\?\C:\a b", "file:///C:/a%20b/"),
+            (r"C:\a", "file:///C:/a/"),
+            (r"\\?\UNC\server\share\a", "file://server/share/a/"),
+            (r"\\server\share\a", "file://server/share/a/"),
+            ("/tmp/a", "file:///tmp/a/"),
+        ] {
+            assert_eq!(path_to_file_url(path), url, "{path}");
+        }
     }
 
     #[test]

@@ -13,12 +13,16 @@
   --mhtml-font: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC",
     "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
   --mhtml-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
-    monospace;
+    var(--mx-mono-cjk, monospace), monospace;
   --mhtml-font-size: 16px;
   --mhtml-line-height: 1.7;
   --mhtml-max-width: 860px;
   --mhtml-radius: 8px;
 }
+/* In a Chinese page on Windows, "monospace" is the thin, bitmap-style MingLiU or
+ * NSimSun. Other languages get a readable font. */
+:root:lang(zh) { --mx-mono-cjk: "Microsoft JhengHei"; }
+:root:lang(zh-Hans), :root:lang(zh-CN) { --mx-mono-cjk: "Microsoft YaHei"; }
 
 * { box-sizing: border-box; }
 
@@ -149,6 +153,7 @@ math[display="block"] { display: block math; margin: 1em 0; text-align: center; 
 /* Mermaid diagrams (the embedded renderer swaps the source for an SVG) */
 .mermaid-diagram { margin: 1.5em 0; overflow-x: auto; text-align: center; }
 .mermaid-diagram .ondine {
+  --ondine-font: var(--mhtml-mono);
   --ondine-bg: var(--mhtml-bg);
   --ondine-fg: var(--mhtml-fg);
   --ondine-muted: var(--mhtml-muted);

@@ -70,6 +70,16 @@ mhtml uninstall-quicklook  # unregister and remove the app (keeps CLI and config
 
 Running `mhtml config theme <name>` (or `--unset theme`) automatically syncs built-in themes to Quick Look (custom themes fall back to `auto`). If macOS requires manual activation, enable `mhtml Quick Look` in **System Settings → General → Login Items & Extensions → Quick Look**.
 
+### Windows reader (optional, no CLI needed)
+
+Download and run [`mhtml-windows-setup.exe`](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-windows-setup.exe) ([SHA-256](https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-windows-setup.exe.sha256), Windows 10 1809 or later and Windows 11, x64 and Arm64, no administrator rights). It is for people who only want to read Markdown:
+
+- **Double-click** a `.md`, `.markdown`, `.mdown`, `.mkd` or `.mkdn` file to read it in its own window. If another program on the computer knows Markdown files too, Windows asks once: pick mhtml and press “Always”.
+- Select a file in File Explorer and press **Space** for a quick preview; press it again, or `Esc`, to close. The preview follows when you move to another file.
+- The “⋯” menu in the corner changes the theme, prints, saves as PDF, or opens the page in your browser. Settings come from the same [config file](#config-file) as the CLI.
+
+Programs inside a document never run, and a document cannot use the network. Space bar previews receive key presses only while File Explorer is in front, never what you type elsewhere. See [windows/README.md](windows/README.md) for how it works and how to build it.
+
 ## Usage
 
 > 🤖 **For AI agents and scripts**: `mhtml --help` is a complete guide — quick start, the output contract (exit codes, stdout/stderr split), grouped examples, styling hooks, config file and troubleshooting. In automation always pass an OUTPUT (or `-`) or `--no-open`, and add `--no-config` for reproducible output.
