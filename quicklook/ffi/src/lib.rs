@@ -125,15 +125,15 @@ fn resolve_theme(theme_name: Option<&str>) -> Theme {
         .unwrap_or_else(Theme::auto)
 }
 
-/// Adds a strict CSP, Quick Look UI tweaks, nonces only mhtml's own embedded
-/// scripts, and attaches the clipboard/readiness bridge.
-pub fn inject_quicklook_security_and_bridge(html: &str, nonce: &str) -> String {
+/// Adds a strict CSP and nonces only mhtml's own embedded scripts. `images` lists
+/// the sources allowed for images, besides `data:`.
+pub fn restrict(html: &str, nonce: &str, images: &str) -> String {
     let nonce = sanitize_nonce(Some(nonce));
     let csp = format!(
         "<meta http-equiv=\"Content-Security-Policy\" content=\"\
          default-src 'none'; \
          style-src 'unsafe-inline'; \
-         img-src data: file:; \
+         img-src data: {images}; \
          font-src data:; \
          script-src 'nonce-{nonce}' 'wasm-unsafe-eval'; \
          connect-src 'none'; \
@@ -154,10 +154,6 @@ pub fn inject_quicklook_security_and_bridge(html: &str, nonce: &str) -> String {
         format!("{csp}{html}")
     };
 
-    if let Some(pos) = out.find("</head>") {
-        out.insert_str(pos, QUICKLOOK_STYLE);
-    }
-
     // Add nonce strictly to mhtml's own executable script tags emitted by src/page.rs.
     out = out.replace(
         "<script id=\"mhtml-enhance-js\">",
@@ -171,6 +167,16 @@ pub fn inject_quicklook_security_and_bridge(html: &str, nonce: &str) -> String {
         "<script id=\"mhtml-mermaid-runtime\">",
         &format!("<script id=\"mhtml-mermaid-runtime\" nonce=\"{nonce}\">"),
     );
+    out
+}
+
+/// [`restrict`] plus Quick Look UI tweaks and the clipboard/readiness bridge.
+pub fn inject_quicklook_security_and_bridge(html: &str, nonce: &str) -> String {
+    let nonce = sanitize_nonce(Some(nonce));
+    let mut out = restrict(html, &nonce, "file:");
+    if let Some(pos) = out.find("</head>") {
+        out.insert_str(pos, QUICKLOOK_STYLE);
+    }
 
     let bridge = format!(
         "<script id=\"mhtml-quicklook-bridge\" nonce=\"{nonce}\">\n{QUICKLOOK_BRIDGE_JS}</script>\n"

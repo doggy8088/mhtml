@@ -11,5 +11,7 @@ __pycache__/
 /quicklook/ffi/target
 /quicklook/build
 /quicklook/dist
+/windows/target
+/windows/dist
 quicklook/MhtmlQuickLook.xcodeproj/xcuserdata
 quicklook/MhtmlQuickLook.xcodeproj/project.xcworkspace/xcuserdata

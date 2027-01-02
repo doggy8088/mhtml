@@ -726,6 +726,15 @@ mod macos {
     }
 }
 
+/// Ends the error the Quick Look commands give outside macOS.
+#[cfg(not(target_os = "macos"))]
+const OTHER_SYSTEMS: &str = if cfg!(windows) {
+    "; on Windows, mhtml-windows-setup.exe adds space bar previews to File Explorer: \
+     https://github.com/doggy8088/mhtml/releases/latest"
+} else {
+    ""
+};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginStatus {
     pub registered: bool,
@@ -853,7 +862,7 @@ pub fn install(cli: &Cli, from: Option<&Path>, force: bool) -> Result<()> {
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (cli, from, force);
-        anyhow::bail!("`mhtml install-quicklook` is only supported on macOS")
+        anyhow::bail!("`mhtml install-quicklook` is only supported on macOS{OTHER_SYSTEMS}")
     }
 }
 
@@ -865,7 +874,7 @@ pub fn status(cli: &Cli) -> Result<()> {
     #[cfg(not(target_os = "macos"))]
     {
         let _ = cli;
-        anyhow::bail!("`mhtml quicklook-status` is only supported on macOS")
+        anyhow::bail!("`mhtml quicklook-status` is only supported on macOS{OTHER_SYSTEMS}")
     }
 }
 
@@ -876,7 +885,7 @@ pub fn uninstall() -> Result<()> {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        anyhow::bail!("`mhtml uninstall-quicklook` is only supported on macOS")
+        anyhow::bail!("`mhtml uninstall-quicklook` is only supported on macOS{OTHER_SYSTEMS}")
     }
 }
 
