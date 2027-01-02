@@ -47,7 +47,7 @@ cargo package --locked --allow-dirty   # builds the crate exactly as crates.io w
 
 `cargo package` matters because neither `make check` nor CI builds the packaged crate, and the crates job runs only after the GitHub Release is public. A file the build reads from outside the `include` list in Cargo.toml (`src/**`, `assets/**`, LICENSE, the READMEs) breaks it there; widen `include` before tagging.
 
-Done when all three pass and `git diff --stat` lists exactly Cargo.toml, Cargo.lock, npm/package.json, site/wasm/Cargo.lock and quicklook/ffi/Cargo.lock.
+Done when all three pass and `git diff --stat` lists exactly Cargo.toml, Cargo.lock, npm/package.json, site/wasm/Cargo.lock, quicklook/ffi/Cargo.lock and windows/Cargo.lock.
 
 ## 5. Commit and tag
 
@@ -68,7 +68,7 @@ The run: version check → six builds → GitHub Release → npm and crates.io p
 
 Done when all of:
 
-- `gh release view vY --json assets -q '.assets | length'` prints `18` (12 CLI + 4 Quick Look ZIP + 2 Universal `.pkg`)
+- `gh release view vY --json assets -q '.assets | length'` prints `20` (12 CLI + 4 Quick Look ZIP + 2 Universal `.pkg` + 2 Windows installer)
 - `curl -fsSLI https://github.com/doggy8088/mhtml/releases/latest/download/mhtml-macos-universal.pkg` succeeds (HTTP 200 after redirect)
 - `npm view mhtml-cli@Y version` prints `Y` — the registry lags a minute or more behind the publish, so poll every 15 s for up to 3 min before calling it missing
 - `npm view mhtml-cli dist-tags.latest` prints `Y`

@@ -185,6 +185,7 @@ bump: ## Bump the version in Cargo.toml, npm/package.json and all Cargo.lock fil
 	$(CARGO) check --quiet
 	cd site/wasm && $(CARGO) update --quiet mhtml
 	cd quicklook/ffi && $(CARGO) update --quiet mhtml
+	cd windows && $(CARGO) update --quiet mhtml
 	@$(MAKE) --no-print-directory version-check
 
 version: ## Show the Cargo and npm versions

@@ -84,6 +84,33 @@ jobs:
           ./node_modules/.bin/playwright install --with-deps --no-shell chromium
           npm run test:browser
 
+  windows-reader:
+    name: Windows reader
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: windows
+      - name: Format
+        run: cargo fmt --manifest-path windows/Cargo.toml --check
+      - name: Clippy
+        run: cargo clippy --manifest-path windows/Cargo.toml --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --manifest-path windows/Cargo.toml --locked
+      - name: Build the installer (x64 and Arm64)
+        run: ./windows/build.ps1
+      - name: Install it and try it in File Explorer
+        run: |
+          # -Wait would also wait for the background program that setup starts.
+          $setup = Start-Process windows/dist/mhtml-windows-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -PassThru
+          $setup.WaitForExit()
+          ./windows/test/e2e.ps1 -Reader "$env:LOCALAPPDATA\Programs\mhtml\mhtml-reader.exe"
+
   quicklook:
     name: macOS Quick Look
     runs-on: macos-latest
