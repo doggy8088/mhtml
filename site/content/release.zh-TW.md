@@ -1,38 +1,34 @@
 ---
-title: 0.8.0 發布說明
+title: 0.9.0 發布說明
 author: mhtml
-date: 2026-12-30
+date: 2027-01-02
 ---
 
-# 0.8.0 發布說明
+# 0.9.0 發布說明
 
-這一版新增 `mhtml config`，可以直接查看和修改 mhtml 的設定，不必手動編輯 TOML 檔。
+這一版新增 macOS Quick Look 預覽擴充功能、免 `sudo` 的通用 `.pkg` 安裝包，以及支援四大瀏覽器的 Markdown 閱讀器擴充功能。
 
 > [!TIP]
 > 這個頁面就是由這份 Markdown 轉出來的。
 
-## 直接管理設定
+## macOS Quick Look 與通用安裝包
+
+在 macOS 13+（Apple Silicon 與 Intel）下載 `mhtml-macos-universal.pkg` 雙擊安裝，即可一次裝好 CLI 與 Quick Look 擴充功能；也可以先裝 CLI 再執行以下指令：
 
 ```sh
-mhtml config                         # 列出目前設定與預設值
-mhtml config theme airmail          # 設定主題
-mhtml config --unset theme          # 移除設定，回到內建預設
+mhtml install-quicklook    # 安裝、註冊並同步內建主題
+mhtml quicklook-status     # 查看版本、主題與啟用狀態
+mhtml uninstall-quicklook  # 解除註冊並移除 App
 ```
 
-寫入時會保留設定檔註解；設定檔不存在時會先建立範本。鍵名、主題與 CSS 值會在寫入前驗證，避免錯誤值破壞設定檔。`--config` 與 `--no-config` 也可以放在子命令前後。
+- 在 Finder 選取 `.md` 檔案按空白鍵直接閱讀完整排版內容，不開啟瀏覽器，也保留原本的雙擊預設程式。
+- 切換內建主題（例如 `mhtml config theme airmail`）會自動同步至 Quick Look。
+- 所有正式安裝包均經 Developer ID 簽署、Apple 公證並附帶 SHA-256 校驗檔。
 
-## 函式庫與瀏覽器版
+## 四大瀏覽器擴充功能
 
-Rust 函式庫可以在 `default-features = false` 時編譯成 WebAssembly。官方網站也提供瀏覽器試用，轉換內容留在本機瀏覽器，不會上傳。
+提供 Safari、Chrome、Edge 與 Firefox 的 Markdown 閱讀器擴充功能，可快速切換閱讀主題、依閱讀模式複製 HTML 或 Markdown 原文，並提供完整隱私權說明頁面。
 
-## 輸入與輸出保護
+## 官網下載入口
 
-- 輸出檔名若是 Markdown 檔，mhtml 會拒絕寫入，避免覆蓋原始文件。
-- 內嵌 CSS 的頁面只記錄 CSS 檔名，不會把本機路徑或使用者名稱放進輸出。
-- macOS 的空 stdin 不會再被誤判成有輸入內容。
-
-## 立即試用
-
-```sh
-mhtml notes.md notes.html --theme airmail
-```
+官網新增 `/quicklook/`、`/en/quicklook/`、`/extension/` 與 `/extension/privacy/`，並提供 `mhtml-macos-universal.pkg` 的直接下載連結。

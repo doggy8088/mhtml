@@ -1,6 +1,6 @@
 # mhtml 的 macOS Quick Look 擴充功能與 CLI 安裝
 
-**狀態：已實作並於 macOS 26.6.2（arm64）完成實機簽署、公證、安裝、預覽與解除安裝驗收。**（尚未 bump 版本或發布 GitHub Release tag；目前版本維持 `0.8.0`。）
+**狀態：已實作並於 macOS 26.6.2（arm64）完成實機簽署、公證、安裝、預覽與解除安裝驗收，隨 `0.9.0` 正式發行。**
 
 使用者安裝 mhtml 後，執行一次 `mhtml install-quicklook`，就能在 Finder 選取 Markdown 檔案、按空白鍵，直接閱讀 mhtml 排版的內容。預覽不開啟瀏覽器，雙擊檔案仍使用原本的預設程式。
 

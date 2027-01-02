@@ -1,38 +1,34 @@
 ---
-title: Release notes for 0.8.0
+title: Release notes for 0.9.0
 author: mhtml
-date: 2026-12-30
+date: 2027-01-02
 ---
 
-# Release notes for 0.8.0
+# Release notes for 0.9.0
 
-This release adds `mhtml config`, so you can read and change mhtml settings without editing the TOML file by hand.
+This release adds the macOS Quick Look preview extension, a sudo-free Universal `.pkg` installer, and the Markdown reader extension for four browsers.
 
 > [!TIP]
 > This page was made from this very Markdown.
 
-## Manage settings from the CLI
+## macOS Quick Look and Universal installer
+
+On macOS 13+ (Apple Silicon & Intel), download `mhtml-macos-universal.pkg` to install both the CLI and Quick Look extension without an admin password, or install the extension from an existing CLI:
 
 ```sh
-mhtml config                         # list settings and defaults
-mhtml config theme airmail          # set the theme
-mhtml config --unset theme          # remove the setting and use the built-in default
+mhtml install-quicklook    # install, register, and sync built-in theme
+mhtml quicklook-status     # show version, theme, and enablement status
+mhtml uninstall-quicklook  # unregister and remove the app
 ```
 
-Writes preserve comments in the config file. If the file does not exist, mhtml creates it from the template. Keys, themes, and CSS values are checked before writing. You can place `--config` and `--no-config` before or after the subcommand.
+- Press Space on any `.md` file in Finder to read the rendered page without opening a browser or changing your double-click editor.
+- Changing your built-in theme (for example `mhtml config theme airmail`) syncs automatically to Quick Look.
+- Official release bundles are Developer ID signed, Apple notarized, and published with SHA-256 checksums.
 
-## Library and browser version
+## Browser extensions
 
-The Rust library can compile to WebAssembly with `default-features = false`. The official website also lets you try mhtml in your browser; conversion stays in the browser and is not uploaded.
+The Markdown reader extension supports Safari, Chrome, Edge, and Firefox, with quick theme switching, mode-aware copying of HTML and raw Markdown, and a dedicated privacy policy page.
 
-## Safer input and output
+## Direct downloads on the website
 
-- mhtml refuses to write HTML to a Markdown filename, protecting the source document.
-- Pages with inlined CSS record only the CSS filename, so local paths and usernames are not included in the output.
-- Empty stdin on macOS is no longer mistaken for supplied input.
-
-## Try it
-
-```sh
-mhtml notes.md notes.html --theme airmail
-```
+The website adds `/quicklook/`, `/en/quicklook/`, `/extension/`, and `/extension/privacy/`, along with direct download links for `mhtml-macos-universal.pkg`.

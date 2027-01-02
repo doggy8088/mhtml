@@ -6,6 +6,21 @@
 
 ## [未發布]
 
+## [0.9.0] - 2027-01-02
+
+### 新增
+
+- macOS Quick Look 擴充功能與管理子命令：`mhtml install-quicklook`、`mhtml quicklook-status`、`mhtml uninstall-quicklook`，支援在 Finder 選取 Markdown 檔案按空白鍵直接預覽，不開啟瀏覽器且保留雙擊預設開啟程式。
+  - 支援六款內建主題同步（`mhtml config theme` 即時寫入擴充功能容器設定，自訂主題回退 `auto`）。
+  - 保留 `ammonia` HTML 清理、嚴格 CSP＋隨機 nonce 與三層外部網路阻擋，超過 5 MB 的檔案降級顯示純文字預覽。
+- macOS Universal `.pkg` 通用安裝包（`mhtml-macos-universal.pkg`）：支援 Apple Silicon（`arm64`）與 Intel（`x86_64`），免系統管理員密碼一次安裝 `mhtml` CLI（`~/.local/bin/mhtml`）與 `mhtml Quick Look.app`（`~/Applications/`），自動註冊啟用並同步內建主題；雙架構 Quick Look ZIP 與 Universal `.pkg` 皆經 Developer ID 簽署與 Apple 公證。
+- Safari、Chrome、Edge 與 Firefox 四款瀏覽器的 Markdown 閱讀器擴充功能：支援在 GitHub／Gist 快速切換閱讀主題、依閱讀模式複製 HTML 與 Markdown 原文，並加入 Chrome 線上應用程式商店上架工具與隱私權頁面。
+- 官方網站新增雙語 Quick Look 介紹頁（`/quicklook/`、`/en/quicklook/`）、瀏覽器擴充功能介紹頁（`/extension/`）、隱私權政策頁（`/extension/privacy/`），以及 `mhtml-macos-universal.pkg` 與 SHA-256 的直接下載連結。
+
+### 修正
+
+- 調整瀏覽器擴充功能首頁與隱私權政策版面，使其共用主站設計。
+
 ## [0.8.0] - 2026-12-30
 
 ### 新增
